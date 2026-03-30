@@ -1,0 +1,30 @@
+{
+  "name": "broker-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "bun@1.3.11",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:brokerd": "bun apps/brokerd/src/index.ts",
+    "dev:brokerd:hot": "bun --hot apps/brokerd/src/index.ts",
+    "dev:dashboard": "bun --bun --cwd apps/dashboard next dev",
+    "lint": "bunx @biomejs/biome check apps packages package.json tsconfig.json biome.json --vcs-use-ignore-file=false",
+    "format": "bunx @biomejs/biome format --write apps packages package.json tsconfig.json biome.json --vcs-use-ignore-file=false",
+    "test": "bun test $(find ./apps ./packages \\( -name '*.test.ts' -o -name '*.test.tsx' \\) | sort)",
+    "typecheck": "bun run --filter '@broker/contracts' typecheck && bun run --filter '@broker/shared' typecheck && bun run --filter '@broker/prompt-templates' typecheck && bun run --filter '@broker/mcp-utils' typecheck && bun run --filter '@broker/brokerd' typecheck && bun run --filter '@broker/cli' typecheck && bun run --filter '@broker/dashboard' typecheck",
+    "build": "bun run --filter '@broker/dashboard' build",
+    "broker:run": "bun apps/cli/src/index.ts run",
+    "broker:status": "bun apps/cli/src/index.ts status"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.9",
+    "@playwright/test": "1.58.2",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.14",
+    "bun-types": "1.3.11",
+    "typescript": "6.0.2"
+  }
+}

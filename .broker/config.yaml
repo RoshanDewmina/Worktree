@@ -1,0 +1,70 @@
+server:
+  host: 127.0.0.1
+  port: 4318
+  dashboardOrigin: http://127.0.0.1:3000
+storage:
+  stateRoot: .broker/state
+  databasePath: .broker/state/broker.db
+runtime:
+  commandTimeoutMs: 120000
+  verificationCommandTimeoutMs: 300000
+  maxCommandOutputBytes: 128000
+  taskLeaseTtlMs: 60000
+  maxArtifactPreviewBytes: 48000
+providers:
+  mock:
+    kind: mock
+    defaultModel: scripted-v1
+  claude-code:
+    kind: claude-code
+    command: claude
+    args:
+      - --effort
+      - low
+    defaultModel: claude-sonnet-4-6
+  openai:
+    kind: openai
+    baseUrl: https://api.openai.com/v1/responses
+    apiKeyEnv: OPENAI_API_KEY
+    defaultModel: gpt-5.4
+  anthropic:
+    kind: anthropic
+    baseUrl: https://api.anthropic.com/v1/messages
+    apiKeyEnv: ANTHROPIC_API_KEY
+    defaultModel: claude-sonnet-4-5
+  gemini:
+    kind: gemini
+    baseUrl: https://generativelanguage.googleapis.com/v1beta
+    apiKeyEnv: GEMINI_API_KEY
+    defaultModel: gemini-2.5-pro
+  ollama:
+    kind: ollama
+    baseUrl: http://127.0.0.1:11434/api/chat
+    defaultModel: qwen2.5-coder:3b
+  openai-compatible:
+    kind: openai-compatible
+    baseUrl: http://127.0.0.1:11434/v1/responses
+    apiKeyEnv: OPENAI_COMPATIBLE_API_KEY
+    defaultModel: local-model
+pricing:
+  mock:
+    inputPerMillionUsd: 0
+    outputPerMillionUsd: 0
+  claude-code:
+    inputPerMillionUsd: 0
+    outputPerMillionUsd: 0
+  openai:
+    inputPerMillionUsd: 0
+    outputPerMillionUsd: 0
+  anthropic:
+    inputPerMillionUsd: 0
+    outputPerMillionUsd: 0
+  gemini:
+    inputPerMillionUsd: 0
+    outputPerMillionUsd: 0
+  ollama:
+    inputPerMillionUsd: 0
+    outputPerMillionUsd: 0
+  openai-compatible:
+    inputPerMillionUsd: 0
+    outputPerMillionUsd: 0

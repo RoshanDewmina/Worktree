@@ -1,0 +1,279 @@
+:root {
+  --bg: #f3f0e8;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-strong: rgba(255, 255, 255, 0.92);
+  --ink: #112132;
+  --muted: #566272;
+  --line: rgba(17, 33, 50, 0.12);
+  --accent: #1f6b5d;
+  --accent-soft: rgba(31, 107, 93, 0.12);
+  --warn: #ab5a28;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background:
+    radial-gradient(circle at top left, rgba(31, 107, 93, 0.16), transparent 28rem),
+    linear-gradient(180deg, #f8f5ed 0%, #f1eee6 48%, #ece7de 100%);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans), sans-serif;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+pre,
+code {
+  font-family: var(--font-mono), monospace;
+}
+
+.dashboard-home,
+.task-shell {
+  padding: 2rem;
+}
+
+.masthead,
+.task-header {
+  display: grid;
+  gap: 1rem;
+  align-items: end;
+  grid-template-columns: 1.6fr 1fr;
+  min-height: 20rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2rem;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.72rem;
+  color: var(--accent);
+  margin: 0 0 0.75rem;
+}
+
+.masthead h1,
+.task-header h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 5vw, 5.8rem);
+  line-height: 0.95;
+  max-width: 12ch;
+}
+
+.lede {
+  font-size: 1.08rem;
+  color: var(--muted);
+  max-width: 36ch;
+  justify-self: end;
+}
+
+.home-grid,
+.task-layout {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  padding-top: 1.75rem;
+}
+
+.metric-strip {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.metric-strip div,
+.task-aside section,
+.line-block,
+.timeline-row,
+.artifact-row,
+.diff-panel {
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  padding: 1rem 1.1rem;
+}
+
+.metric-strip span,
+.task-meta,
+.task-aside p,
+.section-head span,
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.metric-strip strong {
+  display: block;
+  font-size: 2.2rem;
+  margin-top: 0.25rem;
+}
+
+.task-listing,
+.task-main {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.section-head,
+.line-block header,
+.artifact-row,
+.timeline-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.task-link {
+  display: block;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease;
+}
+
+.task-link:hover {
+  transform: translateY(-2px);
+}
+
+.task-meta {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+}
+
+.task-aside {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.control-stack {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.8rem;
+}
+
+.action-button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+.action-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(17, 33, 50, 0.24);
+}
+
+.action-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.action-button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.action-button-danger {
+  color: #8a2e12;
+  border-color: rgba(138, 46, 18, 0.18);
+  background: rgba(171, 90, 40, 0.08);
+}
+
+.error-copy {
+  color: #8a2e12;
+  margin: 0.75rem 0 0;
+}
+
+.task-aside ul,
+.task-main ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.8rem 0 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.task-aside li,
+.task-main li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.timeline-row {
+  align-items: start;
+}
+
+.timeline-row pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-width: 60ch;
+  color: var(--muted);
+}
+
+.diff-panel pre {
+  margin: 1rem 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+  max-height: 34rem;
+  content-visibility: auto;
+}
+
+.artifact-row p,
+.line-block p,
+.task-aside p {
+  margin: 0.45rem 0 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 960px) {
+  .masthead,
+  .task-header,
+  .home-grid,
+  .task-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .masthead,
+  .task-header {
+    min-height: auto;
+  }
+
+  .dashboard-home,
+  .task-shell {
+    padding: 1rem;
+  }
+
+  .task-meta {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}

@@ -1,0 +1,17 @@
+.DS_Store
+.next
+node_modules
+coverage
+dist
+.turbo
+.broker/state/broker.db
+.broker/state/cache
+.broker/state/runs
+.broker/state/snapshots
+.broker/state/worktrees
+.broker/worktrees
+.broker-worktrees
+broker-worktrees
+playwright-report
+test-results
+*.tsbuildinfo
