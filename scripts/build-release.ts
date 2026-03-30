@@ -112,7 +112,7 @@ async function packageTarget(target: string, version: string, outdir: string) {
       `Worktree ${version}`,
       '',
       'Install by copying the binaries in ./bin into a directory on your PATH.',
-      'Then run `worktree onboard` inside a repository to generate local configuration.',
+      'Then run `worktree` inside a repository to launch the terminal UI and guided setup.',
       '',
       'The worktree CLI expects the companion `worktreed` binary to be installed beside it.',
       '',
