@@ -1,0 +1,15 @@
+{
+  "name": "@worktree/prompt-templates",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@worktree/contracts": "workspace:*"
+  },
+  "scripts": {
+    "typecheck": "bunx tsc -p tsconfig.json --noEmit"
+  }
+}

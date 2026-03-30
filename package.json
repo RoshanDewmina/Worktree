@@ -1,0 +1,45 @@
+{
+  "name": "worktree-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "bun@1.3.11",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:brokerd": "bun apps/brokerd/src/index.ts",
+    "dev:brokerd:hot": "bun --hot apps/brokerd/src/index.ts",
+    "dev:worktreed": "bun apps/brokerd/src/index.ts",
+    "dev:worktreed:hot": "bun --hot apps/brokerd/src/index.ts",
+    "dev:dashboard": "bun --bun --cwd apps/dashboard next dev",
+    "build:release": "bun scripts/build-release.ts",
+    "lint": "bunx @biomejs/biome check apps packages scripts package.json tsconfig.json biome.json --vcs-use-ignore-file=false",
+    "format": "bunx @biomejs/biome format --write apps packages scripts package.json tsconfig.json biome.json --vcs-use-ignore-file=false",
+    "test": "bun test $(find ./apps ./packages \\( -name '*.test.ts' -o -name '*.test.tsx' \\) | sort)",
+    "typecheck": "bun run --filter '@worktree/contracts' typecheck && bun run --filter '@worktree/shared' typecheck && bun run --filter '@worktree/prompt-templates' typecheck && bun run --filter '@worktree/mcp-utils' typecheck && bun run --filter '@worktree/brokerd' typecheck && bun run --filter '@worktree/cli' typecheck && bun run --filter '@worktree/dashboard' typecheck",
+    "build": "bun run --filter '@worktree/dashboard' build",
+    "worktree:onboard": "bun apps/cli/src/index.ts onboard",
+    "worktree:setup": "bun apps/cli/src/index.ts setup",
+    "worktree:init": "bun apps/cli/src/index.ts init",
+    "worktree:console": "bun apps/cli/src/index.ts console",
+    "worktree:run": "bun apps/cli/src/index.ts run",
+    "worktree:status": "bun apps/cli/src/index.ts status",
+    "broker:setup": "bun apps/cli/src/index.ts setup",
+    "broker:init": "bun apps/cli/src/index.ts init",
+    "broker:console": "bun apps/cli/src/index.ts console",
+    "broker:run": "bun apps/cli/src/index.ts run",
+    "broker:status": "bun apps/cli/src/index.ts status"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.9",
+    "@playwright/test": "1.58.2",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.14",
+    "bun-types": "1.3.11",
+    "next": "16.2.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "typescript": "6.0.2"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@worktree/dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@worktree/contracts": "workspace:*",
+    "@worktree/shared": "workspace:*",
+    "next": "16.2.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "scripts": {
+    "dev": "bun --bun next dev",
+    "build": "bun --bun next build --webpack",
+    "start": "bun --bun next start",
+    "typecheck": "bunx tsc -p tsconfig.json --noEmit"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.4.9/schema.json",
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded",
+      "trailingCommas": "es5"
+    }
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "**",
+      "!**/.worktree/state",
+      "!**/.worktree/worktrees",
+      "!**/.worktree-worktrees",
+      "!**/worktree-worktrees",
+      "!**/next-env.d.ts",
+      "!**/.next",
+      "!**/.vercel",
+      "!**/node_modules",
+      "!**/.broker/state",
+      "!**/.broker/worktrees",
+      "!**/.broker-worktrees",
+      "!**/broker-worktrees"
+    ]
+  }
+}

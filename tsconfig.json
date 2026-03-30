@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "strict": true,
+    "ignoreDeprecations": "6.0",
+    "skipLibCheck": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "types": ["bun-types"],
+    "paths": {
+      "@worktree/contracts": ["packages/contracts/src/index.ts"],
+      "@worktree/shared": ["packages/shared/src/index.ts"],
+      "@worktree/prompt-templates": ["packages/prompt-templates/src/index.ts"],
+      "@worktree/mcp-utils": ["packages/mcp-utils/src/index.ts"]
+    }
+  }
+}
