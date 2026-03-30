@@ -18,7 +18,7 @@ Local-first, MCP-native, budget-aware coding orchestration for serious repo work
 3. Start the dashboard in another terminal: `bun run dev:dashboard`
 4. Submit a task from the CLI: `bun apps/cli/src/index.ts run "add auth to admin dashboard" --budget 1.50`
 
-The repo is wired for real-provider testing with Claude Code as planner/reviewer and Ollama `qwen2.5-coder:3b` as the fast local editor default. Update `.broker/config.yaml` and `.broker/policies/default.yaml` if you want a different provider mix for your machine.
+The repo is wired for real-provider testing with Claude Code as planner/reviewer and Ollama `qwen2.5-coder:7b` as the default local editor on Apple Silicon. `qwen2.5-coder:3b` remains a lower-latency option if you want a cheaper or faster local loop for experimentation. Update `.broker/config.yaml` and `.broker/policies/default.yaml` if you want a different provider mix for your machine.
 
 ## Commands
 

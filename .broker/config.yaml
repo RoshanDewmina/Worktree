@@ -2,6 +2,11 @@ server:
   host: 127.0.0.1
   port: 4318
   dashboardOrigin: http://127.0.0.1:3000
+  dashboardOrigins:
+    - http://127.0.0.1:3000
+    - https://broker-control-plane.vercel.app
+    - https://broker-control-plane-roshandewminas-projects.vercel.app
+    - https://broker-control-plane-roshansilva-roshandewminas-projects.vercel.app
 storage:
   stateRoot: .broker/state
   databasePath: .broker/state/broker.db
@@ -40,7 +45,7 @@ providers:
   ollama:
     kind: ollama
     baseUrl: http://127.0.0.1:11434/api/chat
-    defaultModel: qwen2.5-coder:3b
+    defaultModel: qwen2.5-coder:7b
   openai-compatible:
     kind: openai-compatible
     baseUrl: http://127.0.0.1:11434/v1/responses

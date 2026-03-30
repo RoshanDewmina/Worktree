@@ -14,8 +14,9 @@ const mono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Broker',
-  description: 'Local-first coding orchestration dashboard',
+  title: 'Broker Control Plane',
+  description:
+    'Local-first coding orchestration dashboard with budgets, verification, and escalation control.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

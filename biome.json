@@ -24,6 +24,7 @@
     "includes": [
       "**",
       "!**/.next",
+      "!**/.vercel",
       "!**/node_modules",
       "!**/.broker/state",
       "!**/.broker/worktrees",

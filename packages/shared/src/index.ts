@@ -29,6 +29,7 @@ export interface BrokerConfig {
     host: string
     port: number
     dashboardOrigin: string
+    dashboardOrigins?: string[]
   }
   storage: {
     stateRoot: string
@@ -149,6 +150,15 @@ export function validateBrokerConfig(input: Partial<BrokerConfig>): BrokerConfig
       /^https?:\/\//.test(input.server.dashboardOrigin),
     'Invalid server.dashboardOrigin'
   )
+  if (typeof input.server.dashboardOrigins !== 'undefined') {
+    invariant(Array.isArray(input.server.dashboardOrigins), 'Invalid server.dashboardOrigins')
+    for (const origin of input.server.dashboardOrigins) {
+      invariant(
+        typeof origin === 'string' && /^https?:\/\//.test(origin),
+        'Invalid dashboard origin'
+      )
+    }
+  }
   invariant(
     typeof input.storage.stateRoot === 'string' && input.storage.stateRoot.length > 0,
     'Invalid storage.stateRoot'
@@ -201,6 +211,7 @@ export function validateBrokerConfig(input: Partial<BrokerConfig>): BrokerConfig
       host: input.server.host,
       port: Number(input.server.port),
       dashboardOrigin: input.server.dashboardOrigin,
+      dashboardOrigins: input.server.dashboardOrigins,
     },
     storage: {
       stateRoot: input.storage.stateRoot,
@@ -210,6 +221,12 @@ export function validateBrokerConfig(input: Partial<BrokerConfig>): BrokerConfig
     providers: input.providers,
     pricing: input.pricing,
   }
+}
+
+export function allowedDashboardOrigins(config: BrokerConfig) {
+  return Array.from(
+    new Set([config.server.dashboardOrigin, ...(config.server.dashboardOrigins ?? [])])
+  )
 }
 
 export async function loadBrokerConfig(filePath: string): Promise<BrokerConfig> {

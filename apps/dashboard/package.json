@@ -12,7 +12,7 @@
   },
   "scripts": {
     "dev": "bun --bun next dev",
-    "build": "bun --bun next build",
+    "build": "bun --bun next build --webpack",
     "start": "bun --bun next start",
     "typecheck": "bunx tsc -p tsconfig.json --noEmit"
   }
