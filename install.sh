@@ -31,8 +31,17 @@ fi
   bun install --frozen-lockfile
 )
 
-ln -sf "$INSTALL_DIR/apps/cli/src/index.ts" "$BIN_DIR/worktree"
-ln -sf "$INSTALL_DIR/apps/cli/src/index.ts" "$BIN_DIR/broker"
+cat >"$BIN_DIR/worktree" <<EOF
+#!/usr/bin/env bash
+exec bun "$INSTALL_DIR/apps/cli/src/index.ts" "\$@"
+EOF
+
+cat >"$BIN_DIR/broker" <<EOF
+#!/usr/bin/env bash
+exec bun "$INSTALL_DIR/apps/cli/src/index.ts" "\$@"
+EOF
+
+chmod +x "$BIN_DIR/worktree" "$BIN_DIR/broker"
 
 echo "Installed Worktree into $INSTALL_DIR"
 echo "Linked CLI into $BIN_DIR/worktree"

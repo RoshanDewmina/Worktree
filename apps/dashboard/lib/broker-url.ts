@@ -6,7 +6,11 @@ const LEGACY_STORAGE_KEY = 'broker.baseUrl'
 const PRIMARY_STORAGE_KEY = 'worktree.baseUrl'
 
 export function defaultBrokerBaseUrl() {
-  return (process.env.NEXT_PUBLIC_BROKER_URL ?? 'http://127.0.0.1:4318').replace(/\/+$/, '')
+  return (
+    process.env.NEXT_PUBLIC_WORKTREE_URL ??
+    process.env.NEXT_PUBLIC_BROKER_URL ??
+    'http://127.0.0.1:4318'
+  ).replace(/\/+$/, '')
 }
 
 export function normalizeBrokerUrl(value: string) {
