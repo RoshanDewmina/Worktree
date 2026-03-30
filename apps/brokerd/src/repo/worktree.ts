@@ -142,6 +142,32 @@ async function ensureSharedDependencyLinks(repoRoot: string, worktreePath: strin
   }
 }
 
+async function repoHasHead(repoRoot: string) {
+  const result = await runCommand(['git', 'rev-parse', '--verify', 'HEAD'], { cwd: repoRoot })
+  return result.exitCode === 0
+}
+
+async function createCopiedWorkspace(input: {
+  repoRoot: string
+  worktreePath: string
+  branchPrefix: string
+  taskId: string
+}) {
+  const branch = `${input.branchPrefix}${input.taskId.slice(0, 8)}`
+  const result = await syncTree(input.repoRoot, input.worktreePath)
+  if (result.exitCode !== 0) {
+    throw new Error(`Failed to create copied workspace: ${result.stderr || result.stdout}`)
+  }
+  await ensureSharedDependencyLinks(input.repoRoot, input.worktreePath)
+
+  return {
+    worktreePath: input.worktreePath,
+    branch,
+    strategy: 'copy',
+    fallbackReason: 'repo_has_no_commits',
+  }
+}
+
 export async function createTaskWorktree(input: {
   repoRoot: string
   stateRoot: string
@@ -161,15 +187,38 @@ export async function createTaskWorktree(input: {
   }
 
   const branch = `${input.branchPrefix}${input.taskId.slice(0, 8)}-${createId('wt').slice(-6)}`
-  await assertCommand(
+  if (!(await repoHasHead(input.repoRoot))) {
+    return createCopiedWorkspace({
+      repoRoot: input.repoRoot,
+      worktreePath,
+      branchPrefix: input.branchPrefix,
+      taskId: input.taskId,
+    })
+  }
+
+  const addResult = await runCommand(
     ['git', 'worktree', 'add', '-b', branch, worktreePath, 'HEAD'],
-    input.repoRoot,
-    'git worktree add'
+    { cwd: input.repoRoot }
   )
+  if (addResult.exitCode !== 0) {
+    const failure = `${addResult.stderr || addResult.stdout}`.toLowerCase()
+    if (failure.includes('head') && failure.includes('unknown revision')) {
+      return createCopiedWorkspace({
+        repoRoot: input.repoRoot,
+        worktreePath,
+        branchPrefix: input.branchPrefix,
+        taskId: input.taskId,
+      })
+    }
+
+    throw new Error(
+      `git worktree add failed (${addResult.exitCode}): ${addResult.stderr || addResult.stdout}`
+    )
+  }
   await overlayDirtyWorkingTree(input.repoRoot, worktreePath)
   await ensureSharedDependencyLinks(input.repoRoot, worktreePath)
 
-  return { worktreePath, branch }
+  return { worktreePath, branch, strategy: 'git-worktree' }
 }
 
 export async function readWorktreeDiff(worktreePath: string, basePath?: string) {

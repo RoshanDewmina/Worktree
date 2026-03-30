@@ -23,6 +23,7 @@
     "ignoreUnknown": true,
     "includes": [
       "**",
+      "!**/next-env.d.ts",
       "!**/.next",
       "!**/.vercel",
       "!**/node_modules",

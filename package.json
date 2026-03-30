@@ -16,6 +16,9 @@
     "test": "bun test $(find ./apps ./packages \\( -name '*.test.ts' -o -name '*.test.tsx' \\) | sort)",
     "typecheck": "bun run --filter '@broker/contracts' typecheck && bun run --filter '@broker/shared' typecheck && bun run --filter '@broker/prompt-templates' typecheck && bun run --filter '@broker/mcp-utils' typecheck && bun run --filter '@broker/brokerd' typecheck && bun run --filter '@broker/cli' typecheck && bun run --filter '@broker/dashboard' typecheck",
     "build": "bun run --filter '@broker/dashboard' build",
+    "broker:setup": "bun apps/cli/src/index.ts setup",
+    "broker:init": "bun apps/cli/src/index.ts init",
+    "broker:console": "bun apps/cli/src/index.ts console",
     "broker:run": "bun apps/cli/src/index.ts run",
     "broker:status": "bun apps/cli/src/index.ts status"
   },

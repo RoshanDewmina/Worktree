@@ -1,7 +1,13 @@
+#!/usr/bin/env bun
 import path from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import type { TaskDetailResponse, TaskListResponse } from '@broker/contracts'
-import { formatUsd, loadBrokerConfig, resolveRepoPath } from '@broker/shared'
+import { fileExists, formatUsd, loadBrokerConfig, resolveRepoPath } from '@broker/shared'
+import { loadMachineProfile, runInitWizard, runSetupWizard } from './onboarding'
+
+const WORKSPACE_ROOT = path.resolve(import.meta.dir, '../../..')
+const BROKER_ENTRYPOINT = path.join(WORKSPACE_ROOT, 'apps/brokerd/src/index.ts')
+const BUN_EXECUTABLE = process.execPath || Bun.argv[0] || 'bun'
 
 async function repoRootFromGit(cwd: string) {
   const process = Bun.spawn({
@@ -34,7 +40,7 @@ async function ensureBrokerRunning(repoRoot: string, baseUrl: string) {
   } catch {}
 
   Bun.spawn({
-    cmd: ['bun', 'apps/brokerd/src/index.ts'],
+    cmd: [BUN_EXECUTABLE, BROKER_ENTRYPOINT],
     cwd: repoRoot,
     stdout: 'ignore',
     stderr: 'ignore',
@@ -110,7 +116,9 @@ async function postTaskAction(
 }
 
 function printHelp() {
-  console.log('broker run "task" --budget 1.50 [--dry-run]')
+  console.log('broker setup [--yes]')
+  console.log('broker init [--yes]')
+  console.log('broker run "task" [--budget 1.50] [--dry-run]')
   console.log('broker status [task-id]')
   console.log('broker resume <task-id>')
   console.log('broker approve <task-id>')
@@ -259,7 +267,7 @@ async function cancelCommand(baseUrl: string, taskId: string) {
   printTaskDetail(detail)
 }
 
-async function interactiveConsole(baseUrl: string) {
+async function interactiveConsole(baseUrl: string, defaultBudget: number) {
   const readline = createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -276,7 +284,7 @@ async function interactiveConsole(baseUrl: string) {
       }
 
       if (!line.startsWith('/')) {
-        await runCommand(line, 1.5, false, baseUrl)
+        await runCommand(line, defaultBudget, false, baseUrl)
         continue
       }
 
@@ -287,7 +295,7 @@ async function interactiveConsole(baseUrl: string) {
       if (command === 'help') {
         console.log('/run <prompt>')
         console.log('/run --dry-run <prompt>')
-        console.log('/run --budget 0.50 <prompt>')
+        console.log(`/run --budget ${defaultBudget.toFixed(2)} <prompt>`)
         console.log('/status [task-id]')
         console.log('/resume <task-id>')
         console.log('/approve <task-id>')
@@ -297,7 +305,7 @@ async function interactiveConsole(baseUrl: string) {
         continue
       }
       if (command === 'run') {
-        let budget = 1.5
+        let budget = defaultBudget
         let dryRun = false
         const promptParts: string[] = []
         for (let index = 0; index < rest.length; index += 1) {
@@ -307,7 +315,7 @@ async function interactiveConsole(baseUrl: string) {
             continue
           }
           if (token === '--budget') {
-            budget = Number(rest[index + 1] ?? '1.5')
+            budget = Number(rest[index + 1] ?? String(defaultBudget))
             index += 1
             continue
           }
@@ -344,24 +352,80 @@ async function interactiveConsole(baseUrl: string) {
   }
 }
 
-async function main() {
-  const parsed = parseArgs(Bun.argv)
-  const repoRoot = await repoRootFromGit(process.cwd())
-  const baseUrl = await loadBrokerUrl(repoRoot)
-  await ensureBrokerRunning(repoRoot, baseUrl)
+function isInteractiveTerminal() {
+  return Boolean(process.stdin.isTTY && process.stdout.isTTY)
+}
 
-  if (!parsed.command) {
-    await interactiveConsole(baseUrl)
+async function defaultBudgetUsd() {
+  const profile = await loadMachineProfile()
+  return profile?.defaults.defaultBudgetUsd ?? 1.5
+}
+
+async function ensureRepoConfigured(repoRoot: string, nonInteractive: boolean) {
+  const configPath = resolveRepoPath(repoRoot, '.broker/config.yaml')
+  if (await fileExists(configPath)) {
     return
   }
 
+  if (!isInteractiveTerminal() && !nonInteractive) {
+    throw new Error(
+      `Missing ${path.relative(process.cwd(), configPath)}. Run \`broker init --yes\` first.`
+    )
+  }
+
+  console.log('No repo broker config found. Starting guided broker init.')
+  const result = await runInitWizard(repoRoot, { nonInteractive })
+  if (!result && !(await fileExists(configPath))) {
+    throw new Error('Broker init did not create a repo config.')
+  }
+}
+
+async function loadBaseUrlForRepo(repoRoot: string, nonInteractive: boolean) {
+  await ensureRepoConfigured(repoRoot, nonInteractive)
+  const baseUrl = await loadBrokerUrl(repoRoot)
+  await ensureBrokerRunning(repoRoot, baseUrl)
+  return baseUrl
+}
+
+async function main() {
+  const parsed = parseArgs(Bun.argv)
+  const repoRoot = await repoRootFromGit(process.cwd())
+  const nonInteractive =
+    parsed.options.has('--yes') ||
+    parsed.options.has('--non-interactive') ||
+    !isInteractiveTerminal()
+  const defaultBudget = await defaultBudgetUsd()
+
+  if (!parsed.command) {
+    const baseUrl = await loadBaseUrlForRepo(repoRoot, nonInteractive)
+    await interactiveConsole(baseUrl, defaultBudget)
+    return
+  }
+
+  if (parsed.command === 'setup') {
+    await runSetupWizard({ nonInteractive })
+    return
+  }
+
+  if (parsed.command === 'init') {
+    await runInitWizard(repoRoot, { nonInteractive })
+    return
+  }
+
+  if (parsed.command === 'help') {
+    printHelp()
+    return
+  }
+
+  const baseUrl = await loadBaseUrlForRepo(repoRoot, nonInteractive)
+
   if (parsed.command === 'run') {
     const prompt = parsed.positionals.join(' ').trim()
-    const budget = Number(parsed.options.get('--budget') ?? '1.5')
+    const budget = Number(parsed.options.get('--budget') ?? String(defaultBudget))
     const dryRun = parsed.options.has('--dry-run')
 
     if (!prompt) {
-      throw new Error('Usage: broker run "task" --budget 1.50 [--dry-run]')
+      throw new Error('Usage: broker run "task" [--budget 1.50] [--dry-run]')
     }
 
     await runCommand(prompt, budget, dryRun, baseUrl)
@@ -409,18 +473,8 @@ async function main() {
     return
   }
 
-  if (parsed.command === 'console') {
-    await interactiveConsole(baseUrl)
-    return
-  }
-
-  if (parsed.command === 'interactive') {
-    await interactiveConsole(baseUrl)
-    return
-  }
-
-  if (parsed.command === 'help') {
-    printHelp()
+  if (parsed.command === 'console' || parsed.command === 'interactive') {
+    await interactiveConsole(baseUrl, defaultBudget)
     return
   }
 

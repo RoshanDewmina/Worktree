@@ -1,7 +1,7 @@
 import path from 'node:path'
 import type { RepoScanSummary } from '@broker/contracts'
 import { fileExists } from '@broker/shared'
-import { assertCommand } from './command'
+import { assertCommand, runCommand } from './command'
 
 function topEntries(map: Map<string, number>, limit: number) {
   return [...map.entries()]
@@ -16,11 +16,19 @@ export async function scanRepository(repoRoot: string): Promise<RepoScanSummary>
     repoRoot,
     'git ls-files'
   )
-  const branch = await assertCommand(
-    ['git', 'rev-parse', '--abbrev-ref', 'HEAD'],
-    repoRoot,
-    'git branch'
-  )
+  const branchResult = await runCommand(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], {
+    cwd: repoRoot,
+  })
+  const symbolicRefResult =
+    branchResult.exitCode === 0
+      ? null
+      : await runCommand(['git', 'symbolic-ref', '--short', 'HEAD'], { cwd: repoRoot })
+  const branchName =
+    branchResult.exitCode === 0
+      ? branchResult.stdout.trim()
+      : symbolicRefResult?.exitCode === 0
+        ? symbolicRefResult.stdout.trim()
+        : 'unborn'
   const files = tracked.stdout
     .split('\n')
     .map((line) => line.trim())
@@ -48,7 +56,7 @@ export async function scanRepository(repoRoot: string): Promise<RepoScanSummary>
 
   return {
     repoRoot,
-    branch: branch.stdout.trim(),
+    branch: branchName,
     trackedFileCount: files.length,
     topDirectories: topEntries(topDirectories, 8),
     extensionCounts: topEntries(extensionCounts, 10).map(({ path, count }) => ({
