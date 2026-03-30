@@ -1,6 +1,6 @@
 'use client'
 
-import type { TaskDetailResponse } from '@broker/contracts'
+import type { TaskDetailResponse } from '@worktree/contracts'
 import Link from 'next/link'
 import { startTransition, useEffect, useEffectEvent, useState } from 'react'
 import { useBrokerUrl } from '../lib/broker-url'
@@ -154,7 +154,7 @@ export function TaskShell({ defaultBrokerUrl, taskId }: TaskShellProps) {
       setBrokerUrlError(null)
       saveBrokerUrl()
     } catch {
-      setBrokerUrlError('Enter a valid broker URL, for example http://127.0.0.1:4318.')
+      setBrokerUrlError('Enter a valid Worktree URL, for example http://127.0.0.1:4318.')
     }
   })
 
@@ -219,12 +219,12 @@ export function TaskShell({ defaultBrokerUrl, taskId }: TaskShellProps) {
             <section>
               <div className="panel-head compact">
                 <div>
-                  <p className="eyebrow">Broker endpoint</p>
+                  <p className="eyebrow">Worktree endpoint</p>
                   <h2>Connection target</h2>
                 </div>
               </div>
               <label className="field-block">
-                <span>Broker URL</span>
+                <span>Worktree URL</span>
                 <input
                   value={draftBrokerUrl}
                   onChange={(event) => setDraftBrokerUrl(event.target.value)}
@@ -258,7 +258,7 @@ export function TaskShell({ defaultBrokerUrl, taskId }: TaskShellProps) {
               <strong>{pageError ? 'Task unavailable' : 'Loading task'}</strong>
               <p>
                 {pageError ??
-                  'Waiting for the broker to return task state. If you are using a hosted dashboard, point it at the local broker running on this machine.'}
+                  'Waiting for Worktree to return task state. If you are using a hosted dashboard, point it at the local Worktree daemon running on this machine.'}
               </p>
               <button
                 type="button"
@@ -335,12 +335,12 @@ export function TaskShell({ defaultBrokerUrl, taskId }: TaskShellProps) {
           <section>
             <div className="panel-head compact">
               <div>
-                <p className="eyebrow">Broker endpoint</p>
+                <p className="eyebrow">Worktree endpoint</p>
                 <h2>Connection target</h2>
               </div>
             </div>
             <label className="field-block">
-              <span>Broker URL</span>
+              <span>Worktree URL</span>
               <input
                 value={draftBrokerUrl}
                 onChange={(event) => setDraftBrokerUrl(event.target.value)}
@@ -548,7 +548,7 @@ export function TaskShell({ defaultBrokerUrl, taskId }: TaskShellProps) {
                 <header>
                   <strong>No diff available</strong>
                 </header>
-                <p>The broker will publish a worktree diff once it has material output.</p>
+                <p>Worktree will publish a diff once it has material output.</p>
               </article>
             )}
           </section>

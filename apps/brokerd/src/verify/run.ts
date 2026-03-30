@@ -1,5 +1,5 @@
-import type { VerificationCheck, VerificationResult } from '@broker/contracts'
-import { createId, nowIso } from '@broker/shared'
+import type { VerificationCheck, VerificationResult } from '@worktree/contracts'
+import { createId, nowIso } from '@worktree/shared'
 import { runShellCommand } from '../repo/command'
 
 function summarizeOutput(stdout: string, stderr: string) {

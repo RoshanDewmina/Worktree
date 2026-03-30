@@ -1,6 +1,6 @@
 import path from 'node:path'
-import type { Artifact } from '@broker/contracts'
-import { createId, nowIso, resolveRepoPath } from '@broker/shared'
+import type { Artifact } from '@worktree/contracts'
+import { createId, nowIso, resolveRepoPath } from '@worktree/shared'
 import { runCommand } from '../repo/command'
 
 function hex(bytes: ArrayBuffer) {

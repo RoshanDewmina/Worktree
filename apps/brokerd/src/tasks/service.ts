@@ -8,8 +8,8 @@ import type {
   Task,
   TaskDetailResponse,
   TaskPacket,
-} from '@broker/contracts'
-import type { BrokerConfig } from '@broker/shared'
+} from '@worktree/contracts'
+import type { BrokerConfig } from '@worktree/shared'
 import {
   createId,
   fileExists,
@@ -21,10 +21,10 @@ import {
   nowIso,
   releaseBudget,
   reserveBudget,
-  resolveRepoPath,
+  resolveProjectConfigPath,
   updateBudget,
   validatePolicy,
-} from '@broker/shared'
+} from '@worktree/shared'
 import type { ArtifactStore } from '../artifacts/store'
 import type { BrokerRepository } from '../db/repository'
 import type { ProviderRegistry } from '../providers'
@@ -112,9 +112,9 @@ export class TaskService {
 
   private async loadPolicy(): Promise<Policy> {
     const base = await loadYamlFile<Policy>(
-      resolveRepoPath(this.repoRoot, '.broker/policies/default.yaml')
+      resolveProjectConfigPath(this.repoRoot, 'policies/default.yaml')
     )
-    const overridePath = resolveRepoPath(this.repoRoot, '.broker/policies/repo-overrides.yaml')
+    const overridePath = resolveProjectConfigPath(this.repoRoot, 'policies/repo-overrides.yaml')
 
     if (!(await fileExists(overridePath))) {
       return validatePolicy(base)
@@ -432,7 +432,7 @@ export class TaskService {
         goal: task.prompt,
         fileScope: {
           include: [],
-          exclude: ['.broker/state/**', 'node_modules/**', '.git/**'],
+          exclude: ['.worktree/state/**', '.broker/state/**', 'node_modules/**', '.git/**'],
           maxFiles: 8,
         },
         constraints: ['Keep the change set narrow.'],

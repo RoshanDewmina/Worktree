@@ -1,5 +1,11 @@
 import path from 'node:path'
-import { createId, loadBrokerConfig, nowIso, resolveRepoPath } from '@broker/shared'
+import {
+  createId,
+  loadBrokerConfig,
+  nowIso,
+  resolveProjectConfigPath,
+  resolveRepoPath,
+} from '@worktree/shared'
 import { ArtifactStore } from './artifacts/store'
 import { createDatabase } from './db/database'
 import { runMigrations } from './db/migrate'
@@ -12,7 +18,7 @@ import { TaskService } from './tasks/service'
 
 async function bootstrap() {
   const repoRoot = process.cwd()
-  const config = await loadBrokerConfig(resolveRepoPath(repoRoot, '.broker/config.yaml'))
+  const config = await loadBrokerConfig(resolveProjectConfigPath(repoRoot, 'config.yaml'))
   const databasePath = resolveRepoPath(repoRoot, config.storage.databasePath)
   const db = createDatabase(databasePath)
   await runMigrations(db)
@@ -76,7 +82,7 @@ async function bootstrap() {
   console.log(
     JSON.stringify(
       {
-        service: 'brokerd',
+        service: 'worktreed',
         repoRoot,
         port: config.server.port,
         pid: process.pid,

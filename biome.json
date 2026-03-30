@@ -23,6 +23,10 @@
     "ignoreUnknown": true,
     "includes": [
       "**",
+      "!**/.worktree/state",
+      "!**/.worktree/worktrees",
+      "!**/.worktree-worktrees",
+      "!**/worktree-worktrees",
       "!**/next-env.d.ts",
       "!**/.next",
       "!**/.vercel",

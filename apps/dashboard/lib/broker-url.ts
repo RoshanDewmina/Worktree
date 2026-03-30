@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 
-const STORAGE_KEY = 'broker.baseUrl'
+const LEGACY_STORAGE_KEY = 'broker.baseUrl'
+const PRIMARY_STORAGE_KEY = 'worktree.baseUrl'
 
 export function defaultBrokerBaseUrl() {
   return (process.env.NEXT_PUBLIC_BROKER_URL ?? 'http://127.0.0.1:4318').replace(/\/+$/, '')
@@ -18,7 +19,9 @@ export function useBrokerUrl(defaultValue = defaultBrokerBaseUrl()) {
   const [draftBrokerUrl, setDraftBrokerUrl] = useState(normalizedDefault)
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
+    const stored =
+      window.localStorage.getItem(PRIMARY_STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_STORAGE_KEY)
     if (!stored) {
       setBrokerUrl(normalizedDefault)
       setDraftBrokerUrl(normalizedDefault)
@@ -38,13 +41,15 @@ export function useBrokerUrl(defaultValue = defaultBrokerBaseUrl()) {
     const nextUrl = normalizeBrokerUrl(draftBrokerUrl || normalizedDefault)
     setBrokerUrl(nextUrl)
     setDraftBrokerUrl(nextUrl)
-    window.localStorage.setItem(STORAGE_KEY, nextUrl)
+    window.localStorage.setItem(PRIMARY_STORAGE_KEY, nextUrl)
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY)
   }
 
   function resetBrokerUrl() {
     setBrokerUrl(normalizedDefault)
     setDraftBrokerUrl(normalizedDefault)
-    window.localStorage.removeItem(STORAGE_KEY)
+    window.localStorage.removeItem(PRIMARY_STORAGE_KEY)
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY)
   }
 
   return {

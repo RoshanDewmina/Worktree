@@ -1,5 +1,5 @@
-import type { CreateTaskRequest } from '@broker/contracts'
-import { allowedDashboardOrigins, type BrokerConfig } from '@broker/shared'
+import type { CreateTaskRequest } from '@worktree/contracts'
+import { allowedDashboardOrigins, type BrokerConfig } from '@worktree/shared'
 import type { TaskScheduler } from '../tasks/scheduler'
 import type { TaskService } from '../tasks/service'
 

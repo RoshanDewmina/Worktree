@@ -1,8 +1,17 @@
 import path from 'node:path'
 import { createInterface } from 'node:readline/promises'
-import type { Policy } from '@broker/contracts'
-import type { BrokerConfig, ProviderSettings } from '@broker/shared'
-import { fileExists, loadYamlFile, nowIso, resolveRepoPath } from '@broker/shared'
+import type { Policy } from '@worktree/contracts'
+import type { BrokerConfig, ProviderSettings } from '@worktree/shared'
+import {
+  APP_NAME,
+  DEFAULT_STATE_ROOT,
+  fileExists,
+  LEGACY_APP_NAME,
+  loadYamlFile,
+  nowIso,
+  PRIMARY_PROJECT_DIR,
+  projectConfigPathExists,
+} from '@worktree/shared'
 
 export interface MachineProfile {
   version: 1
@@ -266,7 +275,12 @@ async function detectVerifyCommands(repoRoot: string) {
 
 function machineProfileDir() {
   const configHome = Bun.env.XDG_CONFIG_HOME ?? path.join(Bun.env.HOME ?? process.cwd(), '.config')
-  return path.join(configHome, 'broker')
+  return path.join(configHome, APP_NAME)
+}
+
+function legacyMachineProfilePath() {
+  const configHome = Bun.env.XDG_CONFIG_HOME ?? path.join(Bun.env.HOME ?? process.cwd(), '.config')
+  return path.join(configHome, LEGACY_APP_NAME, 'profile.yaml')
 }
 
 export function machineProfilePath() {
@@ -288,13 +302,16 @@ async function writeText(filePath: string, value: string) {
 }
 
 export async function loadMachineProfile() {
-  const filePath = machineProfilePath()
-  if (!(await fileExists(filePath))) {
-    return null
+  for (const filePath of [machineProfilePath(), legacyMachineProfilePath()]) {
+    if (!(await fileExists(filePath))) {
+      continue
+    }
+
+    const document = await loadYamlFile<MachineProfile>(filePath)
+    return document
   }
 
-  const document = await loadYamlFile<MachineProfile>(filePath)
-  return document
+  return null
 }
 
 async function askText(
@@ -396,8 +413,8 @@ function createMachineProfile(input: {
         dashboardOrigins: GLOBAL_DASHBOARD_ORIGINS,
       },
       storage: {
-        stateRoot: '.broker/state',
-        databasePath: '.broker/state/broker.db',
+        stateRoot: DEFAULT_STATE_ROOT,
+        databasePath: `${DEFAULT_STATE_ROOT}/worktree.db`,
       },
       runtime: {
         commandTimeoutMs: 120_000,
@@ -466,7 +483,7 @@ export function createPolicyTemplate(input: {
     },
     workspace: {
       strategy: 'git-worktree',
-      branchPrefix: 'broker/',
+      branchPrefix: 'worktree/',
     },
     thresholds: {
       minConfidence: 0.55,
@@ -544,7 +561,7 @@ export async function runSetupWizard(input: SetupContext) {
       })
 
   try {
-    console.log('Broker setup')
+    console.log('Worktree setup')
     console.log(`- Claude Code: ${hasClaudeCode ? 'detected' : 'not found'}`)
     console.log(`- Ollama: ${hasOllama ? `detected (${ollamaModels.length} models)` : 'not found'}`)
     console.log(`- OpenAI key: ${hasOpenAi ? 'detected' : 'not found'}`)
@@ -642,7 +659,7 @@ export async function runSetupWizard(input: SetupContext) {
     console.log(`Planner: ${providerLabel(plannerProvider)} (${plannerModel})`)
     console.log(`Reviewer: ${providerLabel(reviewerProvider)} (${reviewerModel})`)
     console.log(`Editor: ${providerLabel(editorProvider)} (${editorModel})`)
-    console.log('Next step: run `broker init` inside a repository.')
+    console.log('Next step: run `worktree init` inside a repository.')
     return profile
   } finally {
     readline?.close()
@@ -652,7 +669,7 @@ export async function runSetupWizard(input: SetupContext) {
 export async function runInitWizard(repoRoot: string, input: SetupContext) {
   let profile = await loadMachineProfile()
   if (!profile) {
-    console.log('No machine profile found. Starting broker setup first.')
+    console.log('No machine profile found. Starting Worktree setup first.')
     profile = await runSetupWizard(input)
   }
 
@@ -665,7 +682,7 @@ export async function runInitWizard(repoRoot: string, input: SetupContext) {
       })
 
   try {
-    console.log('Broker init')
+    console.log('Worktree init')
     console.log(`- Repo: ${repoRoot}`)
     console.log(`- Package manager: ${inferPackageManager(repoRoot)}`)
 
@@ -699,12 +716,12 @@ export async function runInitWizard(repoRoot: string, input: SetupContext) {
       input.nonInteractive
     )
 
-    const repoConfigPath = resolveRepoPath(repoRoot, '.broker/config.yaml')
-    const repoPolicyPath = resolveRepoPath(repoRoot, '.broker/policies/default.yaml')
-    const repoVerifyPath = resolveRepoPath(repoRoot, '.broker/verify/default.yaml')
-    const repoStateGitignorePath = resolveRepoPath(repoRoot, '.broker/state/.gitignore')
+    const repoConfigPath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'config.yaml')
+    const repoPolicyPath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'policies/default.yaml')
+    const repoVerifyPath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'verify/default.yaml')
+    const repoStateGitignorePath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'state/.gitignore')
 
-    const configExists = await fileExists(repoConfigPath)
+    const configExists = projectConfigPathExists(repoRoot, 'config.yaml')
     if (configExists) {
       const overwrite = await askConfirm(
         readline,
@@ -728,13 +745,13 @@ export async function runInitWizard(repoRoot: string, input: SetupContext) {
     await writeYaml(repoPolicyPath, policy)
     await writeYaml(repoVerifyPath, {
       id: 'default',
-      description: 'Repository verification commands generated by broker init',
+      description: 'Repository verification commands generated by Worktree init',
       commands: policy.verify.commands,
     })
     await writeText(repoStateGitignorePath, '*\n!.gitignore\n')
 
-    console.log(`\nInitialized broker repo config in ${path.join(repoRoot, '.broker')}`)
-    console.log('You can now run `broker run "your task"` in this repository.')
+    console.log(`\nInitialized Worktree repo config in ${path.join(repoRoot, PRIMARY_PROJECT_DIR)}`)
+    console.log('You can now run `worktree run "your task"` in this repository.')
     return {
       configPath: repoConfigPath,
       policyPath: repoPolicyPath,

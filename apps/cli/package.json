@@ -1,14 +1,15 @@
 {
-  "name": "@broker/cli",
+  "name": "@worktree/cli",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "bin": {
+    "worktree": "src/index.ts",
     "broker": "src/index.ts"
   },
   "dependencies": {
-    "@broker/contracts": "workspace:*",
-    "@broker/shared": "workspace:*"
+    "@worktree/contracts": "workspace:*",
+    "@worktree/shared": "workspace:*"
   },
   "scripts": {
     "start": "bun src/index.ts",

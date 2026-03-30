@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import type { PlanPacketDraft, RepoScanSummary } from '@broker/contracts'
-import { matchesAnyGlob } from '@broker/shared'
+import type { PlanPacketDraft, RepoScanSummary } from '@worktree/contracts'
+import { matchesAnyGlob } from '@worktree/shared'
 
 const READ_ONLY_HINTS = [/\bread-?only\b/i, /\bdo not edit\b/i, /\bno code changes?\b/i]
 

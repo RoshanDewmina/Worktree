@@ -1,6 +1,6 @@
 'use client'
 
-import type { Task, TaskListResponse } from '@broker/contracts'
+import type { Task, TaskListResponse } from '@worktree/contracts'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { startTransition, useDeferredValue, useEffect, useEffectEvent, useState } from 'react'
@@ -65,7 +65,7 @@ export function HomeShell({ defaultBrokerUrl }: HomeShellProps) {
         cache: 'no-store',
       })
       if (!response.ok) {
-        throw new Error('Broker refresh failed')
+        throw new Error('Worktree refresh failed')
       }
       const payload = (await response.json()) as TaskListResponse
       startTransition(() => {
@@ -131,7 +131,7 @@ export function HomeShell({ defaultBrokerUrl }: HomeShellProps) {
       setBrokerUrlError(null)
       saveBrokerUrl()
     } catch {
-      setBrokerUrlError('Enter a valid broker URL, for example http://127.0.0.1:4318.')
+      setBrokerUrlError('Enter a valid Worktree URL, for example http://127.0.0.1:4318.')
     }
   })
 
@@ -191,7 +191,7 @@ export function HomeShell({ defaultBrokerUrl }: HomeShellProps) {
     <main className="home-shell">
       <section className="hero-grid">
         <div className="hero-copy">
-          <p className="eyebrow">Local Broker</p>
+          <p className="eyebrow">Local Worktree</p>
           <h1>Budget-governed coding runs with explicit escalation and repo-owned evidence.</h1>
           <p className="hero-lede">
             Start tasks, watch live verifier output, inspect diffs, and approve premium recovery
@@ -211,7 +211,7 @@ export function HomeShell({ defaultBrokerUrl }: HomeShellProps) {
               <h2>Start from the dashboard</h2>
             </div>
             <span className={`status-pill status-pill-${connectionState}`}>
-              {connectionState === 'live' ? 'broker live' : 'refresh retrying'}
+              {connectionState === 'live' ? 'worktree live' : 'refresh retrying'}
             </span>
           </div>
 
@@ -262,7 +262,7 @@ export function HomeShell({ defaultBrokerUrl }: HomeShellProps) {
             disabled={submitting}
             onClick={() => void submitTask()}
           >
-            {submitting ? 'Starting…' : 'Start broker run'}
+            {submitting ? 'Starting…' : 'Start Worktree run'}
           </button>
           {submitError ? <p className="error-copy">{submitError}</p> : null}
         </div>
@@ -354,12 +354,12 @@ export function HomeShell({ defaultBrokerUrl }: HomeShellProps) {
           <section className="rail-panel">
             <div className="panel-head compact">
               <div>
-                <p className="eyebrow">Broker endpoint</p>
+                <p className="eyebrow">Worktree endpoint</p>
                 <h2>Connection target</h2>
               </div>
             </div>
             <label className="field-block">
-              <span>Broker URL</span>
+              <span>Worktree URL</span>
               <input
                 value={draftBrokerUrl}
                 onChange={(event) => setDraftBrokerUrl(event.target.value)}
@@ -442,7 +442,7 @@ export function HomeShell({ defaultBrokerUrl }: HomeShellProps) {
               <li>Every premium invocation is tied to a visible escalation reason.</li>
               <li>
                 Diffs, verification runs, and summaries are preserved per task under
-                `.broker/state/runs`.
+                `.worktree/state/runs`.
               </li>
               <li>Worktree execution remains isolated until a developer accepts the result.</li>
             </ul>

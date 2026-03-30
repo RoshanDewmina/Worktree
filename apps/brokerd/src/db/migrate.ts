@@ -1,6 +1,6 @@
 import type { Database } from 'bun:sqlite'
 import path from 'node:path'
-import { nowIso } from '@broker/shared'
+import { nowIso } from '@worktree/shared'
 
 export async function runMigrations(db: Database) {
   db.exec(

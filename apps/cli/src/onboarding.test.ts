@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { BrokerConfig } from '@broker/shared'
+import type { BrokerConfig } from '@worktree/shared'
 import {
   createPolicyTemplate,
   detectVerifyCommandsFromScripts,
@@ -14,8 +14,8 @@ const baseConfig: BrokerConfig = {
     dashboardOrigins: ['http://127.0.0.1:3000'],
   },
   storage: {
-    stateRoot: '.broker/state',
-    databasePath: '.broker/state/broker.db',
+    stateRoot: '.worktree/state',
+    databasePath: '.worktree/state/worktree.db',
   },
   runtime: {
     commandTimeoutMs: 120_000,
@@ -104,5 +104,6 @@ describe('onboarding helpers', () => {
     expect(policy.reviewer.approvalMode).toBe('manual')
     expect(policy.verify.commands).toEqual(['bun run lint', 'bun run test'])
     expect(policy.thresholds.criticalPaths).toContain('packages/**')
+    expect(policy.workspace.branchPrefix).toBe('worktree/')
   })
 })

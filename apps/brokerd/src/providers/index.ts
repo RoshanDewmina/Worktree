@@ -7,14 +7,14 @@ import type {
   RepoScanSummary,
   Task,
   TaskPacket,
-} from '@broker/contracts'
+} from '@worktree/contracts'
 import {
   buildEditorPrompt,
   buildPlannerPrompt,
   buildReviewerPrompt,
   mockPlanFromPrompt,
-} from '@broker/prompt-templates'
-import type { BrokerConfig } from '@broker/shared'
+} from '@worktree/prompt-templates'
+import type { BrokerConfig } from '@worktree/shared'
 import {
   calculateEstimatedCostCents,
   clamp,
@@ -22,7 +22,7 @@ import {
   extractJsonObject,
   matchesAnyGlob,
   nowIso,
-} from '@broker/shared'
+} from '@worktree/shared'
 import { runCommand } from '../repo/command'
 
 interface TextInvocation {

@@ -1,50 +1,103 @@
-# Broker
+# Worktree
 
 Local-first, MCP-native, budget-aware coding orchestration for serious repo work.
 
-## What Exists Today
+Worktree routes expensive reasoning to premium models, keeps execution local by default, runs verification after every edit loop, and records exactly why spend and escalation happened. The product goal is simple: premium models think, cheaper or local models execute, verification decides whether to escalate.
 
-- Bun workspaces with a native Bun broker daemon and CLI
-- Next.js dashboard that reads live task state from the broker
-- SQLite-backed task, packet, event, artifact, and cost state
-- Repo-controlled config and policy files in `.broker/`
-- Planner, editor, reviewer, and verifier orchestration with resumable tasks
-- Fetch-based provider adapters for `mock`, `openai`, `anthropic`, `gemini`, `ollama`, and `openai-compatible`
+## Why Worktree
 
-## Quick Start
+- local-first control plane with explicit artifacts and resumable state
+- repo-owned policy in `.worktree/`
+- budget caps and spend ledgers per task
+- isolated worktrees by default
+- premium escalation only when policy or verification says it is necessary
 
-1. `bun install`
-2. Run machine setup once: `bun run broker:setup`
-3. Initialize the current repository once: `bun run broker:init`
-4. Start the broker in one terminal: `bun run dev:brokerd:hot`
-5. Start the dashboard in another terminal: `bun run dev:dashboard`
-6. Submit a task from the CLI: `bun apps/cli/src/index.ts run "add auth to admin dashboard"`
+## Install
 
-The setup wizard detects Claude Code, Ollama, and common API keys, then writes a machine profile so most users never need to hand-author broker YAML. The repo init step inspects `package.json` scripts, generates verification commands, and writes `.broker/` defaults for the current repository.
+Today the easiest source install is:
 
-The repo is wired for real-provider testing with Claude Code as planner/reviewer and Ollama `qwen2.5-coder:3b` as the recommended fast local editor on Apple Silicon. `qwen2.5-coder:7b` remains a higher-quality option if you want a slower local loop. Update `.broker/config.yaml` and `.broker/policies/default.yaml` if you want a different provider mix for this repo.
+```bash
+curl -fsSL https://raw.githubusercontent.com/RoshanDewmina/Worktree/main/install.sh | bash
+```
 
-## Commands
+That installs the repo into `~/.local/share/worktree`, links `worktree` into `~/.local/bin`, and keeps the legacy `broker` alias for compatibility.
 
-- `bun run broker:setup`
-- `bun run broker:init`
-- `bun run broker:console`
-- `bun run dev:brokerd`
-- `bun run dev:dashboard`
+Prerequisites:
+
+- `git`
+- `bun`
+- optional: `ollama`
+- optional: `claude`
+
+## First Run
+
+Inside the repository you want to work on:
+
+```bash
+worktree onboard
+worktree run "add auth to admin dashboard" --budget 1.50
+```
+
+`worktree onboard` does two things:
+
+1. machine setup
+2. repo initialization
+
+It detects Claude Code, Ollama, common API keys, and repo verification scripts, then writes:
+
+- machine profile: `~/.config/worktree/profile.yaml`
+- repo config: `.worktree/config.yaml`
+- repo policy: `.worktree/policies/default.yaml`
+- repo verification profile: `.worktree/verify/default.yaml`
+
+Legacy `.broker/` repos are still detected and supported automatically.
+
+## Current Product Surface
+
+- `worktree onboard`
+- `worktree setup`
+- `worktree init`
+- `worktree run`
+- `worktree status`
+- `worktree console`
+- `worktree approve`
+- `worktree reject`
+- `worktree resume`
+- `worktree cancel`
+
+## Local Development
+
+```bash
+bun install
+bun run dev:worktreed:hot
+bun run dev:dashboard
+worktree onboard
+worktree run "add auth to admin dashboard"
+```
+
+Validation commands:
+
 - `bun run lint`
-- `bun run format`
 - `bun run test`
 - `bun run typecheck`
+- `bun run build`
 
-## Onboarding Flow
+## Repository Layout
 
-1. `broker setup` writes your machine profile to `~/.config/broker/profile.yaml`
-2. `broker init` writes repo config, policy, and verify defaults into `.broker/`
-3. `broker run` and `broker console` will auto-start guided setup if the repo has not been initialized yet
+- `apps/brokerd/`: local daemon and orchestration engine
+- `apps/cli/`: interactive CLI and onboarding flow
+- `apps/dashboard/`: Next.js control plane UI
+- `packages/`: shared contracts, utilities, prompt templates, MCP helpers
+- `.worktree/`: repo-controlled config, policy, and verification defaults
 
-## Core Ideas
+## Open Source
 
-- Premium models decide
-- Local models execute
-- Verification governs retries and escalation
-- Every task produces explicit logs, artifacts, costs, and a resumable state trail
+- License: [MIT](./LICENSE)
+- Contributing: [CONTRIBUTING.md](./CONTRIBUTING.md)
+- Security: [SECURITY.md](./SECURITY.md)
+- Support: [SUPPORT.md](./SUPPORT.md)
+- Code of conduct: [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
+
+## Status
+
+Worktree is in active development. The core orchestration loop, onboarding flow, local dashboard, resumable task state, and verification-first routing are working. Public install/distribution, deeper MCP coverage, and more complete release automation are still evolving.

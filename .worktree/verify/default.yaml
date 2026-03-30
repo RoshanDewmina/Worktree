@@ -1,8 +1,7 @@
 id: default
-description: Standard local verification loop for the broker workspace
+description: Standard local verification loop for the Worktree workspace
 commands:
   - bun run format
   - bun run lint
   - bun run typecheck
   - bun run test
-

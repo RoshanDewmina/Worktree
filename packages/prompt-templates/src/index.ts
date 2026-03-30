@@ -1,8 +1,8 @@
-import type { PlanArtifact, Policy, RepoScanSummary, Task, TaskPacket } from '@broker/contracts'
+import type { PlanArtifact, Policy, RepoScanSummary, Task, TaskPacket } from '@worktree/contracts'
 
 export function buildPlannerPrompt(input: { task: Task; policy: Policy; repo: RepoScanSummary }) {
   return [
-    'You are the planner for a coding orchestration broker.',
+    'You are the planner for a Worktree coding orchestration run.',
     'Return strict JSON only with keys: summary, approach, packets.',
     'Each packet must include: goal, fileScope { include, exclude, maxFiles }, constraints, inputs.',
     'The editor executes packets directly and expects each packet to end in a concrete code diff.',
@@ -31,7 +31,7 @@ export function buildEditorPrompt(input: {
   failureContext?: string
 }) {
   return [
-    'You are the editor for a coding orchestration broker.',
+    'You are the editor for a Worktree coding orchestration run.',
     'Return strict JSON only with keys: summary, confidence, touchedFiles, patch, fileEdits.',
     'If you can produce a correct unified diff, put it in patch.',
     'If diff formatting is risky, set patch to an empty string and use fileEdits with full final file contents for each changed file.',
@@ -61,7 +61,7 @@ export function buildReviewerPrompt(input: {
   failureContext: string
 }) {
   return [
-    'You are the reviewer and recovery model for a coding orchestration broker.',
+    'You are the reviewer and recovery model for a Worktree coding orchestration run.',
     'Return strict JSON only with keys: summary, confidence, touchedFiles, patch, fileEdits.',
     'Default to fileEdits with full final file contents when recovering from parse errors, malformed local edits, or single-file tasks.',
     'Only use patch when a unified diff is unquestionably safe and necessary.',
@@ -94,7 +94,7 @@ export function mockPlanFromPrompt(task: Task): PlanArtifact {
         goal: task.prompt,
         fileScope: {
           include: [],
-          exclude: ['.broker/state/**', 'node_modules/**', '.git/**'],
+          exclude: ['.worktree/state/**', '.broker/state/**', 'node_modules/**', '.git/**'],
           maxFiles: 8,
         },
         constraints: [

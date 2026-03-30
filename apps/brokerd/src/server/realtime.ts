@@ -1,4 +1,4 @@
-import type { TaskEvent } from '@broker/contracts'
+import type { TaskEvent } from '@worktree/contracts'
 import type { Server, ServerWebSocket } from 'bun'
 
 export class RealtimeHub {

@@ -1,7 +1,12 @@
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
-import type { FileEdit } from '@broker/contracts'
-import { createId, resolveRepoPath } from '@broker/shared'
+import type { FileEdit } from '@worktree/contracts'
+import {
+  createId,
+  LEGACY_WORKTREE_ROOT,
+  PRIMARY_WORKTREE_ROOT,
+  resolveRepoPath,
+} from '@worktree/shared'
 import { assertCommand, runCommand } from './command'
 
 async function ensureParentDir(filePath: string) {
@@ -18,6 +23,8 @@ async function syncTree(sourcePath: string, targetPath: string) {
       '--delete',
       '--exclude',
       '.git',
+      '--exclude',
+      '.worktree/state',
       '--exclude',
       '.broker/state',
       '--exclude',
@@ -43,6 +50,8 @@ async function readFilesystemDiff(basePath: string, targetPath: string) {
       '--exclude',
       '.git',
       '--exclude',
+      '.worktree',
+      '--exclude',
       '.broker',
       '--exclude',
       'node_modules',
@@ -55,7 +64,11 @@ async function readFilesystemDiff(basePath: string, targetPath: string) {
       '--exclude',
       '.turbo',
       '--exclude',
+      '.worktree-worktrees',
+      '--exclude',
       '.broker-worktrees',
+      '--exclude',
+      'worktree-worktrees',
       '--exclude',
       'broker-worktrees',
       '--exclude',
@@ -174,7 +187,13 @@ export async function createTaskWorktree(input: {
   taskId: string
   branchPrefix: string
 }) {
-  const worktreeRoot = path.join(input.repoRoot, 'broker-worktrees')
+  const preferredRoot = path.join(input.repoRoot, PRIMARY_WORKTREE_ROOT)
+  const legacyRoot = path.join(input.repoRoot, LEGACY_WORKTREE_ROOT)
+  const worktreeRoot = existsSync(preferredRoot)
+    ? preferredRoot
+    : existsSync(legacyRoot)
+      ? legacyRoot
+      : preferredRoot
   await runCommand(['mkdir', '-p', worktreeRoot], { cwd: input.repoRoot })
   await Bun.write(path.join(worktreeRoot, '.gitkeep'), '')
   const worktreePath = path.join(worktreeRoot, input.taskId)

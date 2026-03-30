@@ -8,7 +8,7 @@ const workspaceRoot = path.join(__dirname, '../..')
 const nextConfig = {
   reactStrictMode: true,
   typedRoutes: true,
-  transpilePackages: ['@broker/contracts', '@broker/shared'],
+  transpilePackages: ['@worktree/contracts', '@worktree/shared'],
   outputFileTracingRoot: workspaceRoot,
   turbopack: {
     root: workspaceRoot,

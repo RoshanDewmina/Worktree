@@ -1,6 +1,6 @@
 import path from 'node:path'
-import type { RepoScanSummary } from '@broker/contracts'
-import { fileExists } from '@broker/shared'
+import type { RepoScanSummary } from '@worktree/contracts'
+import { fileExists } from '@worktree/shared'
 import { assertCommand, runCommand } from './command'
 
 function topEntries(map: Map<string, number>, limit: number) {

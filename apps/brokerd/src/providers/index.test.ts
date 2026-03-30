@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { Policy, Task } from '@broker/contracts'
-import type { BrokerConfig } from '@broker/shared'
-import { DEFAULT_RUNTIME_CONFIG, makeBudgetState } from '@broker/shared'
+import type { Policy, Task } from '@worktree/contracts'
+import type { BrokerConfig } from '@worktree/shared'
+import { DEFAULT_RUNTIME_CONFIG, makeBudgetState } from '@worktree/shared'
 import { ProviderRegistry } from './index'
 
 const mockConfig = {
@@ -11,8 +11,8 @@ const mockConfig = {
     dashboardOrigin: 'http://127.0.0.1:3000',
   },
   storage: {
-    stateRoot: '.broker/state',
-    databasePath: '.broker/state/broker.db',
+    stateRoot: '.worktree/state',
+    databasePath: '.worktree/state/worktree.db',
   },
   runtime: DEFAULT_RUNTIME_CONFIG,
   providers: {
@@ -67,7 +67,7 @@ const basePolicy: Policy = {
   },
   workspace: {
     strategy: 'git-worktree',
-    branchPrefix: 'broker/',
+    branchPrefix: 'worktree/',
   },
   thresholds: {
     minConfidence: 0.55,

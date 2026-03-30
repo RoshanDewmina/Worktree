@@ -1,13 +1,13 @@
 {
-  "name": "@broker/brokerd",
+  "name": "@worktree/brokerd",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@broker/contracts": "workspace:*",
-    "@broker/mcp-utils": "workspace:*",
-    "@broker/prompt-templates": "workspace:*",
-    "@broker/shared": "workspace:*",
+    "@worktree/contracts": "workspace:*",
+    "@worktree/mcp-utils": "workspace:*",
+    "@worktree/prompt-templates": "workspace:*",
+    "@worktree/shared": "workspace:*",
     "@modelcontextprotocol/sdk": "1.28.0"
   },
   "scripts": {

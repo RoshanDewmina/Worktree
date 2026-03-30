@@ -17,58 +17,62 @@
       },
     },
     "apps/brokerd": {
-      "name": "@broker/brokerd",
+      "name": "@worktree/brokerd",
       "version": "0.1.0",
       "dependencies": {
-        "@broker/contracts": "workspace:*",
-        "@broker/mcp-utils": "workspace:*",
-        "@broker/prompt-templates": "workspace:*",
-        "@broker/shared": "workspace:*",
         "@modelcontextprotocol/sdk": "1.28.0",
+        "@worktree/contracts": "workspace:*",
+        "@worktree/mcp-utils": "workspace:*",
+        "@worktree/prompt-templates": "workspace:*",
+        "@worktree/shared": "workspace:*",
       },
     },
     "apps/cli": {
-      "name": "@broker/cli",
+      "name": "@worktree/cli",
       "version": "0.1.0",
+      "bin": {
+        "worktree": "src/index.ts",
+        "broker": "src/index.ts",
+      },
       "dependencies": {
-        "@broker/contracts": "workspace:*",
-        "@broker/shared": "workspace:*",
+        "@worktree/contracts": "workspace:*",
+        "@worktree/shared": "workspace:*",
       },
     },
     "apps/dashboard": {
-      "name": "@broker/dashboard",
+      "name": "@worktree/dashboard",
       "version": "0.1.0",
       "dependencies": {
-        "@broker/contracts": "workspace:*",
-        "@broker/shared": "workspace:*",
+        "@worktree/contracts": "workspace:*",
+        "@worktree/shared": "workspace:*",
         "next": "16.2.1",
         "react": "19.2.4",
         "react-dom": "19.2.4",
       },
     },
     "packages/contracts": {
-      "name": "@broker/contracts",
+      "name": "@worktree/contracts",
       "version": "0.1.0",
     },
     "packages/mcp-utils": {
-      "name": "@broker/mcp-utils",
+      "name": "@worktree/mcp-utils",
       "version": "0.1.0",
       "dependencies": {
         "@modelcontextprotocol/sdk": "1.28.0",
       },
     },
     "packages/prompt-templates": {
-      "name": "@broker/prompt-templates",
+      "name": "@worktree/prompt-templates",
       "version": "0.1.0",
       "dependencies": {
-        "@broker/contracts": "workspace:*",
+        "@worktree/contracts": "workspace:*",
       },
     },
     "packages/shared": {
-      "name": "@broker/shared",
+      "name": "@worktree/shared",
       "version": "0.1.0",
       "dependencies": {
-        "@broker/contracts": "workspace:*",
+        "@worktree/contracts": "workspace:*",
       },
     },
   },
@@ -90,20 +94,6 @@
     "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.4.9", "", { "os": "win32", "cpu": "arm64" }, "sha512-aDZr0RBC3sMGJOU10BvG7eZIlWLK/i51HRIfScE2lVhfts2dQTreowLiJJd+UYg/tHKxS470IbzpuKmd0MiD6g=="],
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.4.9", "", { "os": "win32", "cpu": "x64" }, "sha512-NS4g/2G9SoQ4ktKtz31pvyc/rmgzlcIDCGU/zWbmHJAqx6gcRj2gj5Q/guXhoWTzCUaQZDIqiCQXHS7BcGYc0w=="],
-
-    "@broker/brokerd": ["@broker/brokerd@workspace:apps/brokerd"],
-
-    "@broker/cli": ["@broker/cli@workspace:apps/cli"],
-
-    "@broker/contracts": ["@broker/contracts@workspace:packages/contracts"],
-
-    "@broker/dashboard": ["@broker/dashboard@workspace:apps/dashboard"],
-
-    "@broker/mcp-utils": ["@broker/mcp-utils@workspace:packages/mcp-utils"],
-
-    "@broker/prompt-templates": ["@broker/prompt-templates@workspace:packages/prompt-templates"],
-
-    "@broker/shared": ["@broker/shared@workspace:packages/shared"],
 
     "@emnapi/runtime": ["@emnapi/runtime@1.9.1", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-VYi5+ZVLhpgK4hQ0TAjiQiZ6ol0oe4mBx7mVv7IflsiEp0OWoVsp/+f9Vc1hOhE0TtkORVrI1GvzyreqpgWtkA=="],
 
@@ -186,6 +176,20 @@
     "@types/node": ["@types/node@24.10.1", "", { "dependencies": { "undici-types": "~7.16.0" } }, "sha512-GNWcUTRBgIRJD5zj+Tq0fKOJ5XZajIiBroOF0yvj2bSU1WvNdYS/dn9UxwsujGW4JX06dnHyjV2y9rRaybH0iQ=="],
 
     "@types/react": ["@types/react@19.2.14", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-ilcTH/UniCkMdtexkoCN0bI7pMcJDvmQFPvuPvmEaYA/NSfFTAgdUSLAoVjaRJm7+6PvcM+q1zYOwS4wTYMF9w=="],
+
+    "@worktree/brokerd": ["@worktree/brokerd@workspace:apps/brokerd"],
+
+    "@worktree/cli": ["@worktree/cli@workspace:apps/cli"],
+
+    "@worktree/contracts": ["@worktree/contracts@workspace:packages/contracts"],
+
+    "@worktree/dashboard": ["@worktree/dashboard@workspace:apps/dashboard"],
+
+    "@worktree/mcp-utils": ["@worktree/mcp-utils@workspace:packages/mcp-utils"],
+
+    "@worktree/prompt-templates": ["@worktree/prompt-templates@workspace:packages/prompt-templates"],
+
+    "@worktree/shared": ["@worktree/shared@workspace:packages/shared"],
 
     "accepts": ["accepts@2.0.0", "", { "dependencies": { "mime-types": "^3.0.0", "negotiator": "^1.0.0" } }, "sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng=="],
 

@@ -1,5 +1,6 @@
+import { existsSync } from 'node:fs'
 import path from 'node:path'
-import type { BudgetState, Policy } from '@broker/contracts'
+import type { BudgetState, Policy } from '@worktree/contracts'
 
 export type ProviderKind =
   | 'mock'
@@ -46,7 +47,13 @@ export interface BrokerConfig {
   pricing: Record<string, PriceSettings>
 }
 
-export const DEFAULT_STATE_ROOT = '.broker/state'
+export const APP_NAME = 'worktree'
+export const LEGACY_APP_NAME = 'broker'
+export const PRIMARY_PROJECT_DIR = '.worktree'
+export const LEGACY_PROJECT_DIR = '.broker'
+export const PRIMARY_WORKTREE_ROOT = 'worktree-worktrees'
+export const LEGACY_WORKTREE_ROOT = 'broker-worktrees'
+export const DEFAULT_STATE_ROOT = `${PRIMARY_PROJECT_DIR}/state`
 export const DEFAULT_RUNTIME_CONFIG: BrokerConfig['runtime'] = {
   commandTimeoutMs: 120_000,
   verificationCommandTimeoutMs: 300_000,
@@ -69,6 +76,13 @@ function invariant(condition: unknown, message: string): asserts condition {
   if (!condition) {
     throw new Error(message)
   }
+}
+
+function projectConfigCandidates(repoRoot: string, relativePath: string) {
+  return [
+    path.join(repoRoot, PRIMARY_PROJECT_DIR, relativePath),
+    path.join(repoRoot, LEGACY_PROJECT_DIR, relativePath),
+  ]
 }
 
 export function nowIso() {
@@ -112,6 +126,34 @@ export function resolveRepoPath(repoRoot: string, inputPath: string) {
   return path.isAbsolute(inputPath) ? inputPath : path.join(repoRoot, inputPath)
 }
 
+export function resolveProjectConfigDir(repoRoot: string) {
+  const primaryConfigPath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'config.yaml')
+  if (existsSync(primaryConfigPath) || existsSync(path.join(repoRoot, PRIMARY_PROJECT_DIR))) {
+    return PRIMARY_PROJECT_DIR
+  }
+
+  const legacyConfigPath = path.join(repoRoot, LEGACY_PROJECT_DIR, 'config.yaml')
+  if (existsSync(legacyConfigPath) || existsSync(path.join(repoRoot, LEGACY_PROJECT_DIR))) {
+    return LEGACY_PROJECT_DIR
+  }
+
+  return PRIMARY_PROJECT_DIR
+}
+
+export function resolveProjectConfigPath(repoRoot: string, relativePath: string) {
+  for (const candidate of projectConfigCandidates(repoRoot, relativePath)) {
+    if (existsSync(candidate)) {
+      return candidate
+    }
+  }
+
+  return path.join(repoRoot, resolveProjectConfigDir(repoRoot), relativePath)
+}
+
+export function projectConfigPathExists(repoRoot: string, relativePath: string) {
+  return projectConfigCandidates(repoRoot, relativePath).some((candidate) => existsSync(candidate))
+}
+
 export function normalizeRelPath(repoRoot: string, absolutePath: string) {
   return path.relative(repoRoot, absolutePath) || '.'
 }
@@ -127,10 +169,10 @@ export async function loadYamlFile<T>(filePath: string): Promise<T> {
 }
 
 export function validateBrokerConfig(input: Partial<BrokerConfig>): BrokerConfig {
-  invariant(input.server, 'Missing broker server configuration')
-  invariant(input.storage, 'Missing broker storage configuration')
-  invariant(input.providers, 'Missing broker providers configuration')
-  invariant(input.pricing, 'Missing broker pricing configuration')
+  invariant(input.server, 'Missing Worktree server configuration')
+  invariant(input.storage, 'Missing Worktree storage configuration')
+  invariant(input.providers, 'Missing Worktree providers configuration')
+  invariant(input.pricing, 'Missing Worktree pricing configuration')
 
   const runtime = {
     ...DEFAULT_RUNTIME_CONFIG,

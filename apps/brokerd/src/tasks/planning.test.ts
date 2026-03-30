@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import type { PlanPacketDraft, RepoScanSummary } from '@broker/contracts'
+import type { PlanPacketDraft, RepoScanSummary } from '@worktree/contracts'
 import { normalizePlanPackets, packetIsReadOnly, packetLooksActionable } from './planning'
 
 function makeRepoRoot() {
@@ -81,10 +81,10 @@ describe('planning normalization', () => {
         inputs: ['repo-summary'],
       },
       {
-        goal: 'Implement a compact broker footer',
+        goal: 'Implement a compact Worktree footer',
         fileScope: {
           include: [
-            'apps/dashboard/src/components/BrokerStatusFooter.tsx',
+            'apps/dashboard/src/components/WorktreeStatusFooter.tsx',
             'apps/dashboard/src/app/page.tsx',
           ],
           exclude: [],
@@ -100,7 +100,7 @@ describe('planning normalization', () => {
     expect(normalized).toHaveLength(1)
     expect(normalized[0]?.goal).toContain('Implement')
     expect(normalized[0]?.fileScope.include).toEqual([
-      'apps/dashboard/components/BrokerStatusFooter.tsx',
+      'apps/dashboard/components/WorktreeStatusFooter.tsx',
       'apps/dashboard/app/page.tsx',
     ])
   })

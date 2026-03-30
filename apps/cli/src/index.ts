@@ -1,8 +1,13 @@
 #!/usr/bin/env bun
 import path from 'node:path'
 import { createInterface } from 'node:readline/promises'
-import type { TaskDetailResponse, TaskListResponse } from '@broker/contracts'
-import { fileExists, formatUsd, loadBrokerConfig, resolveRepoPath } from '@broker/shared'
+import type { TaskDetailResponse, TaskListResponse } from '@worktree/contracts'
+import {
+  formatUsd,
+  loadBrokerConfig,
+  projectConfigPathExists,
+  resolveProjectConfigPath,
+} from '@worktree/shared'
 import { loadMachineProfile, runInitWizard, runSetupWizard } from './onboarding'
 
 const WORKSPACE_ROOT = path.resolve(import.meta.dir, '../../..')
@@ -27,7 +32,7 @@ async function repoRootFromGit(cwd: string) {
 }
 
 async function loadBrokerUrl(repoRoot: string) {
-  const config = await loadBrokerConfig(resolveRepoPath(repoRoot, '.broker/config.yaml'))
+  const config = await loadBrokerConfig(resolveProjectConfigPath(repoRoot, 'config.yaml'))
   return `http://${config.server.host}:${config.server.port}`
 }
 
@@ -57,7 +62,7 @@ async function ensureBrokerRunning(repoRoot: string, baseUrl: string) {
     } catch {}
   }
 
-  throw new Error('Broker daemon did not start in time')
+  throw new Error('Worktree daemon did not start in time')
 }
 
 function parseArgs(argv: string[]) {
@@ -116,15 +121,16 @@ async function postTaskAction(
 }
 
 function printHelp() {
-  console.log('broker setup [--yes]')
-  console.log('broker init [--yes]')
-  console.log('broker run "task" [--budget 1.50] [--dry-run]')
-  console.log('broker status [task-id]')
-  console.log('broker resume <task-id>')
-  console.log('broker approve <task-id>')
-  console.log('broker reject <task-id> [reason]')
-  console.log('broker cancel <task-id>')
-  console.log('broker console')
+  console.log('worktree onboard [--yes]')
+  console.log('worktree setup [--yes]')
+  console.log('worktree init [--yes]')
+  console.log('worktree run "task" [--budget 1.50] [--dry-run]')
+  console.log('worktree status [task-id]')
+  console.log('worktree resume <task-id>')
+  console.log('worktree approve <task-id>')
+  console.log('worktree reject <task-id> [reason]')
+  console.log('worktree cancel <task-id>')
+  console.log('worktree console')
 }
 
 function printTaskDetail(detail: TaskDetailResponse) {
@@ -161,10 +167,10 @@ function printTaskDetail(detail: TaskDetailResponse) {
 
   if (detail.task.status === 'paused') {
     console.log('\nNext actions')
-    console.log(`- broker approve ${task.id}`)
-    console.log(`- broker reject ${task.id} "reason"`)
-    console.log(`- broker resume ${task.id}`)
-    console.log(`- broker cancel ${task.id}`)
+    console.log(`- worktree approve ${task.id}`)
+    console.log(`- worktree reject ${task.id} "reason"`)
+    console.log(`- worktree resume ${task.id}`)
+    console.log(`- worktree cancel ${task.id}`)
   }
 }
 
@@ -273,12 +279,12 @@ async function interactiveConsole(baseUrl: string, defaultBudget: number) {
     output: process.stdout,
   })
 
-  console.log('Broker console')
+  console.log('Worktree console')
   console.log('Type a prompt to submit work, or use /help for commands.')
 
   try {
     while (true) {
-      const line = (await readline.question('broker> ')).trim()
+      const line = (await readline.question('worktree> ')).trim()
       if (!line) {
         continue
       }
@@ -362,21 +368,21 @@ async function defaultBudgetUsd() {
 }
 
 async function ensureRepoConfigured(repoRoot: string, nonInteractive: boolean) {
-  const configPath = resolveRepoPath(repoRoot, '.broker/config.yaml')
-  if (await fileExists(configPath)) {
+  const configPath = resolveProjectConfigPath(repoRoot, 'config.yaml')
+  if (projectConfigPathExists(repoRoot, 'config.yaml')) {
     return
   }
 
   if (!isInteractiveTerminal() && !nonInteractive) {
     throw new Error(
-      `Missing ${path.relative(process.cwd(), configPath)}. Run \`broker init --yes\` first.`
+      `Missing ${path.relative(process.cwd(), configPath)}. Run \`worktree init --yes\` first.`
     )
   }
 
-  console.log('No repo broker config found. Starting guided broker init.')
+  console.log('No Worktree repo config found. Starting guided Worktree init.')
   const result = await runInitWizard(repoRoot, { nonInteractive })
-  if (!result && !(await fileExists(configPath))) {
-    throw new Error('Broker init did not create a repo config.')
+  if (!result && !projectConfigPathExists(repoRoot, 'config.yaml')) {
+    throw new Error('Worktree init did not create a repo config.')
   }
 }
 
@@ -407,6 +413,11 @@ async function main() {
     return
   }
 
+  if (parsed.command === 'onboard') {
+    await runInitWizard(repoRoot, { nonInteractive })
+    return
+  }
+
   if (parsed.command === 'init') {
     await runInitWizard(repoRoot, { nonInteractive })
     return
@@ -425,7 +436,7 @@ async function main() {
     const dryRun = parsed.options.has('--dry-run')
 
     if (!prompt) {
-      throw new Error('Usage: broker run "task" [--budget 1.50] [--dry-run]')
+      throw new Error('Usage: worktree run "task" [--budget 1.50] [--dry-run]')
     }
 
     await runCommand(prompt, budget, dryRun, baseUrl)
@@ -440,7 +451,7 @@ async function main() {
   if (parsed.command === 'resume') {
     const taskId = parsed.positionals[0]
     if (!taskId) {
-      throw new Error('Usage: broker resume <task-id>')
+      throw new Error('Usage: worktree resume <task-id>')
     }
     await resumeCommand(baseUrl, taskId)
     return
@@ -449,7 +460,7 @@ async function main() {
   if (parsed.command === 'approve') {
     const taskId = parsed.positionals[0]
     if (!taskId) {
-      throw new Error('Usage: broker approve <task-id>')
+      throw new Error('Usage: worktree approve <task-id>')
     }
     await approveCommand(baseUrl, taskId)
     return
@@ -458,7 +469,7 @@ async function main() {
   if (parsed.command === 'reject') {
     const taskId = parsed.positionals[0]
     if (!taskId) {
-      throw new Error('Usage: broker reject <task-id> [reason]')
+      throw new Error('Usage: worktree reject <task-id> [reason]')
     }
     await rejectCommand(baseUrl, taskId, parsed.positionals.slice(1).join(' ').trim() || undefined)
     return
@@ -467,7 +478,7 @@ async function main() {
   if (parsed.command === 'cancel') {
     const taskId = parsed.positionals[0]
     if (!taskId) {
-      throw new Error('Usage: broker cancel <task-id>')
+      throw new Error('Usage: worktree cancel <task-id>')
     }
     await cancelCommand(baseUrl, taskId)
     return

@@ -8,8 +8,8 @@ import type {
   TaskEvent,
   TaskPacket,
   VerificationResult,
-} from '@broker/contracts'
-import { createId, nowIso, safeJsonParse, serializeJson } from '@broker/shared'
+} from '@worktree/contracts'
+import { createId, nowIso, safeJsonParse, serializeJson } from '@worktree/shared'
 
 function mapTask(row: Record<string, string | null>): Task {
   return {

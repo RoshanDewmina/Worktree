@@ -14,7 +14,7 @@ const mono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Broker Control Plane',
+  title: 'Worktree Control Plane',
   description:
     'Local-first coding orchestration dashboard with budgets, verification, and escalation control.',
 }
