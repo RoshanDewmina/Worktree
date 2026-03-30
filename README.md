@@ -40,14 +40,15 @@ curl -fsSL https://raw.githubusercontent.com/RoshanDewmina/Worktree/main/install
 Inside the repository you want to work on:
 
 ```bash
-worktree onboard
-worktree run "add auth to admin dashboard" --budget 1.50
+worktree
 ```
 
-`worktree onboard` does two things:
+On first launch, `worktree` will:
 
-1. machine setup
-2. repo initialization
+1. create your machine profile if it does not exist
+2. initialize `.worktree/` for the current repo if needed
+3. start the local daemon
+4. open the full-screen terminal UI
 
 It detects Claude Code, Ollama, common API keys, and repo verification scripts, then writes:
 
@@ -60,12 +61,14 @@ Legacy `.broker/` repos are still detected and supported automatically.
 
 ## Current Product Surface
 
+- `worktree`
+- `worktree tui`
 - `worktree onboard`
 - `worktree setup`
 - `worktree init`
+- `worktree doctor`
 - `worktree run`
 - `worktree status`
-- `worktree console`
 - `worktree approve`
 - `worktree reject`
 - `worktree resume`
@@ -77,8 +80,7 @@ Legacy `.broker/` repos are still detected and supported automatically.
 bun install
 bun run dev:worktreed:hot
 bun run dev:dashboard
-worktree onboard
-worktree run "add auth to admin dashboard"
+worktree
 ```
 
 Validation commands:

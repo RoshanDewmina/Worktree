@@ -8,8 +8,13 @@
     "broker": "src/index.ts"
   },
   "dependencies": {
+    "@clack/prompts": "1.1.0",
     "@worktree/contracts": "workspace:*",
-    "@worktree/shared": "workspace:*"
+    "@worktree/shared": "workspace:*",
+    "commander": "14.0.3",
+    "ink": "6.8.0",
+    "react": "19.2.4",
+    "react-devtools-core": "7.0.1"
   },
   "scripts": {
     "start": "bun src/index.ts",

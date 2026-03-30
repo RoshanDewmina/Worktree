@@ -128,8 +128,8 @@ install_release() {
   echo "Next steps:"
   echo "  1. Ensure ${BIN_DIR} is on your PATH"
   echo "  2. cd into a repo you want to use Worktree with"
-  echo "  3. run: worktree onboard"
-  echo "  4. run: worktree run \"add auth to admin dashboard\" --budget 1.50"
+  echo "  3. run: worktree"
+  echo "  4. optionally run: worktree doctor"
 }
 
 install_from_source() {
@@ -170,8 +170,8 @@ EOF
   echo "Next steps:"
   echo "  1. Ensure $BIN_DIR is on your PATH"
   echo "  2. cd into a repo you want to use Worktree with"
-  echo "  3. run: worktree onboard"
-  echo "  4. run: worktree run \"add auth to admin dashboard\" --budget 1.50"
+  echo "  3. run: worktree"
+  echo "  4. optionally run: worktree doctor"
 }
 
 if [ "$INSTALL_FROM_SOURCE" = "1" ]; then

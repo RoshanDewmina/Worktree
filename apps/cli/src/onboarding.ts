@@ -1,6 +1,16 @@
 import { realpathSync } from 'node:fs'
 import path from 'node:path'
-import { createInterface } from 'node:readline/promises'
+import {
+  cancel,
+  confirm,
+  intro,
+  isCancel,
+  note,
+  outro,
+  select,
+  spinner,
+  text,
+} from '@clack/prompts'
 import type { Policy } from '@worktree/contracts'
 import type { BrokerConfig, ProviderSettings } from '@worktree/shared'
 import {
@@ -42,8 +52,17 @@ interface ChoiceOption<T extends string> {
   hint?: string
 }
 
-interface SetupContext {
+export interface SetupContext {
   nonInteractive: boolean
+}
+
+export interface LocalEnvironment {
+  hasClaudeCode: boolean
+  hasOllama: boolean
+  ollamaModels: string[]
+  hasOpenAi: boolean
+  hasAnthropic: boolean
+  hasGemini: boolean
 }
 
 const PREMIUM_PROVIDER_IDS = ['claude-code', 'openai', 'anthropic', 'gemini', 'mock'] as const
@@ -181,12 +200,12 @@ async function runCapture(
   }
 }
 
-async function commandExists(command: string) {
+export async function commandExists(command: string) {
   const result = await runCapture(['which', command])
   return result.exitCode === 0 && result.stdout.length > 0
 }
 
-async function detectOllamaModels() {
+export async function detectOllamaModels() {
   if (!(await commandExists('ollama'))) {
     return []
   }
@@ -205,7 +224,24 @@ async function detectOllamaModels() {
     .filter(Boolean)
 }
 
-function providerLabel(provider: string) {
+export async function inspectLocalEnvironment(): Promise<LocalEnvironment> {
+  const [hasClaudeCode, hasOllama, ollamaModels] = await Promise.all([
+    commandExists('claude'),
+    commandExists('ollama'),
+    detectOllamaModels(),
+  ])
+
+  return {
+    hasClaudeCode,
+    hasOllama,
+    ollamaModels,
+    hasOpenAi: Boolean(Bun.env.OPENAI_API_KEY),
+    hasAnthropic: Boolean(Bun.env.ANTHROPIC_API_KEY),
+    hasGemini: Boolean(Bun.env.GEMINI_API_KEY),
+  }
+}
+
+export function providerLabel(provider: string) {
   switch (provider) {
     case 'claude-code':
       return 'Claude Code'
@@ -371,65 +407,70 @@ export async function loadMachineProfile() {
   return null
 }
 
-async function askText(
-  readline: ReturnType<typeof createInterface> | null,
-  label: string,
-  defaultValue: string,
-  nonInteractive: boolean
-) {
-  if (nonInteractive || !readline) {
+async function askText(label: string, defaultValue: string, nonInteractive: boolean) {
+  if (nonInteractive) {
     return defaultValue
   }
 
-  const answer = (await readline.question(`${label} [${defaultValue}]: `)).trim()
-  return answer || defaultValue
+  const answer = await text({
+    message: label,
+    defaultValue,
+    placeholder: defaultValue,
+  })
+
+  if (isCancel(answer)) {
+    cancel('Worktree onboarding cancelled.')
+    process.exit(1)
+  }
+
+  return String(answer || defaultValue)
 }
 
-async function askConfirm(
-  readline: ReturnType<typeof createInterface> | null,
-  label: string,
-  defaultValue: boolean,
-  nonInteractive: boolean
-) {
-  if (nonInteractive || !readline) {
+async function askConfirm(label: string, defaultValue: boolean, nonInteractive: boolean) {
+  if (nonInteractive) {
     return defaultValue
   }
 
-  const prompt = defaultValue ? 'Y/n' : 'y/N'
-  const answer = (await readline.question(`${label} [${prompt}]: `)).trim().toLowerCase()
-  if (!answer) {
-    return defaultValue
+  const answer = await confirm({
+    message: label,
+    initialValue: defaultValue,
+  })
+
+  if (isCancel(answer)) {
+    cancel('Worktree onboarding cancelled.')
+    process.exit(1)
   }
 
-  return ['y', 'yes'].includes(answer)
+  return Boolean(answer)
 }
 
 async function askChoice<T extends string>(
-  readline: ReturnType<typeof createInterface> | null,
   label: string,
   options: ChoiceOption<T>[],
   defaultIndex: number,
   nonInteractive: boolean
 ) {
   const defaultOption = options[defaultIndex] ?? options[0]
-  if (nonInteractive || !readline) {
+  if (nonInteractive) {
     return defaultOption.value
   }
 
-  console.log(`\n${label}`)
-  options.forEach((option, index) => {
-    const marker = index === defaultIndex ? ' (recommended)' : ''
-    const hint = option.hint ? ` — ${option.hint}` : ''
-    console.log(`  ${index + 1}. ${option.label}${marker}${hint}`)
+  const answer = await select<T>({
+    message: label,
+    options: options.map((option) => ({
+      label: option.label,
+      value: option.value,
+      ...(option.hint ? { hint: option.hint } : {}),
+    })) as never,
+    initialValue: defaultOption.value,
   })
 
-  const answer = (await readline.question(`Choose [${defaultIndex + 1}]: `)).trim()
-  if (!answer) {
-    return defaultOption.value
+  if (isCancel(answer)) {
+    cancel('Worktree onboarding cancelled.')
+    process.exit(1)
   }
 
-  const selectedIndex = Number(answer) - 1
-  return options[selectedIndex]?.value ?? defaultOption.value
+  return answer
 }
 
 function createMachineProfile(input: {
@@ -550,7 +591,6 @@ export function createPolicyTemplate(input: {
 }
 
 async function chooseProviderOption(
-  readline: ReturnType<typeof createInterface> | null,
   label: string,
   providerIds: readonly string[],
   available: Set<string>,
@@ -581,249 +621,273 @@ async function chooseProviderOption(
     options.findIndex((option) => option.value === defaultProvider)
   )
 
-  return askChoice(readline, label, options, defaultIndex, nonInteractive)
+  return askChoice(label, options, defaultIndex, nonInteractive)
+}
+
+function printEnvironmentNote(environment: LocalEnvironment) {
+  const lines = [
+    `Claude Code: ${environment.hasClaudeCode ? 'detected' : 'not found'}`,
+    `Ollama: ${environment.hasOllama ? `detected (${environment.ollamaModels.length} models)` : 'not found'}`,
+    `OpenAI key: ${environment.hasOpenAi ? 'detected' : 'not found'}`,
+    `Anthropic key: ${environment.hasAnthropic ? 'detected' : 'not found'}`,
+    `Gemini key: ${environment.hasGemini ? 'detected' : 'not found'}`,
+  ]
+  note(lines.join('\n'), 'Detected environment')
 }
 
 export async function runSetupWizard(input: SetupContext) {
-  const hasClaudeCode = await commandExists('claude')
-  const hasOllama = await commandExists('ollama')
-  const ollamaModels = await detectOllamaModels()
-  const hasOpenAi = Boolean(Bun.env.OPENAI_API_KEY)
-  const hasAnthropic = Boolean(Bun.env.ANTHROPIC_API_KEY)
-  const hasGemini = Boolean(Bun.env.GEMINI_API_KEY)
-  const availableProviders = new Set<string>(['mock'])
+  if (!input.nonInteractive) {
+    intro('Worktree setup')
+  }
 
-  if (hasClaudeCode) {
+  const loader = spinner()
+  loader.start('Detecting local providers')
+  const environment = await inspectLocalEnvironment()
+  loader.stop('Environment detected')
+
+  printEnvironmentNote(environment)
+
+  const availableProviders = new Set<string>(['mock'])
+  if (environment.hasClaudeCode) {
     availableProviders.add('claude-code')
   }
-  if (hasOpenAi) {
+  if (environment.hasOpenAi) {
     availableProviders.add('openai')
   }
-  if (hasAnthropic) {
+  if (environment.hasAnthropic) {
     availableProviders.add('anthropic')
   }
-  if (hasGemini) {
+  if (environment.hasGemini) {
     availableProviders.add('gemini')
   }
-  if (hasOllama && ollamaModels.length > 0) {
+  if (environment.hasOllama && environment.ollamaModels.length > 0) {
     availableProviders.add('ollama')
   }
 
-  const recommendedOllamaModel = selectRecommendedOllamaModel(ollamaModels)
-  const readline = input.nonInteractive
-    ? null
-    : createInterface({
-        input: process.stdin,
-        output: process.stdout,
-      })
+  const recommendedOllamaModel = selectRecommendedOllamaModel(environment.ollamaModels)
+  const plannerProvider = await chooseProviderOption(
+    'Planner provider',
+    PREMIUM_PROVIDER_IDS,
+    availableProviders,
+    environment.hasClaudeCode
+      ? 'claude-code'
+      : environment.hasOpenAi
+        ? 'openai'
+        : environment.hasAnthropic
+          ? 'anthropic'
+          : environment.hasGemini
+            ? 'gemini'
+            : 'mock',
+    input.nonInteractive
+  )
 
-  try {
-    console.log('Worktree setup')
-    console.log(`- Claude Code: ${hasClaudeCode ? 'detected' : 'not found'}`)
-    console.log(`- Ollama: ${hasOllama ? `detected (${ollamaModels.length} models)` : 'not found'}`)
-    console.log(`- OpenAI key: ${hasOpenAi ? 'detected' : 'not found'}`)
-    console.log(`- Anthropic key: ${hasAnthropic ? 'detected' : 'not found'}`)
-    console.log(`- Gemini key: ${hasGemini ? 'detected' : 'not found'}`)
+  const reviewerProvider = await chooseProviderOption(
+    'Reviewer provider',
+    PREMIUM_PROVIDER_IDS,
+    availableProviders,
+    plannerProvider,
+    input.nonInteractive
+  )
 
-    const plannerProvider = await chooseProviderOption(
-      readline,
-      'Planner provider',
-      PREMIUM_PROVIDER_IDS,
-      availableProviders,
-      hasClaudeCode
-        ? 'claude-code'
-        : hasOpenAi
-          ? 'openai'
-          : hasAnthropic
-            ? 'anthropic'
-            : hasGemini
-              ? 'gemini'
-              : 'mock',
+  const editorProvider = await chooseProviderOption(
+    'Local editor provider',
+    EDITOR_PROVIDER_IDS,
+    availableProviders,
+    availableProviders.has('ollama') ? 'ollama' : plannerProvider,
+    input.nonInteractive
+  )
+
+  let editorModel =
+    providerTemplates(recommendedOllamaModel)[editorProvider]?.defaultModel ?? 'scripted-v1'
+  if (editorProvider === 'ollama') {
+    const modelOptions =
+      environment.ollamaModels.length > 0
+        ? environment.ollamaModels.map(
+            (model): ChoiceOption<string> => ({
+              label: model,
+              value: model,
+              hint:
+                model === recommendedOllamaModel
+                  ? 'Recommended for fast local iteration'
+                  : undefined,
+            })
+          )
+        : [
+            {
+              label: recommendedOllamaModel,
+              value: recommendedOllamaModel,
+            },
+          ]
+
+    const defaultIndex = Math.max(
+      0,
+      modelOptions.findIndex((option) => option.value === recommendedOllamaModel)
+    )
+    editorModel = await askChoice(
+      'Ollama editor model',
+      modelOptions,
+      defaultIndex,
       input.nonInteractive
     )
-
-    const reviewerProvider = await chooseProviderOption(
-      readline,
-      'Reviewer provider',
-      PREMIUM_PROVIDER_IDS,
-      availableProviders,
-      plannerProvider,
-      input.nonInteractive
-    )
-
-    const editorProvider = await chooseProviderOption(
-      readline,
-      'Default editor provider',
-      EDITOR_PROVIDER_IDS,
-      availableProviders,
-      availableProviders.has('ollama') ? 'ollama' : plannerProvider,
-      input.nonInteractive
-    )
-
-    let editorModel =
-      providerTemplates(recommendedOllamaModel)[editorProvider]?.defaultModel ?? 'scripted-v1'
-    if (editorProvider === 'ollama') {
-      const modelOptions =
-        ollamaModels.length > 0
-          ? ollamaModels.map(
-              (model): ChoiceOption<string> => ({
-                label: model,
-                value: model,
-                hint: model === recommendedOllamaModel ? 'fast default' : undefined,
-              })
-            )
-          : [
-              {
-                label: recommendedOllamaModel,
-                value: recommendedOllamaModel,
-              },
-            ]
-
-      const defaultIndex = Math.max(
-        0,
-        modelOptions.findIndex((option) => option.value === recommendedOllamaModel)
-      )
-      editorModel = await askChoice(
-        readline,
-        'Ollama editor model',
-        modelOptions,
-        defaultIndex,
-        input.nonInteractive
-      )
-    }
-
-    const providers = providerTemplates(editorModel)
-    const plannerModel = providers[plannerProvider]?.defaultModel ?? 'scripted-v1'
-    const reviewerModel = providers[reviewerProvider]?.defaultModel ?? 'scripted-v1'
-    const defaultBudgetUsd = Number(
-      await askText(readline, 'Default task budget (USD)', '1.50', input.nonInteractive)
-    )
-
-    const profile = createMachineProfile({
-      plannerProvider,
-      plannerModel,
-      reviewerProvider,
-      reviewerModel,
-      editorProvider,
-      editorModel,
-      defaultBudgetUsd:
-        Number.isFinite(defaultBudgetUsd) && defaultBudgetUsd > 0 ? defaultBudgetUsd : 1.5,
-    })
-
-    await writeYaml(machineProfilePath(), profile)
-
-    console.log(`\nSaved machine profile to ${machineProfilePath()}`)
-    console.log(`Planner: ${providerLabel(plannerProvider)} (${plannerModel})`)
-    console.log(`Reviewer: ${providerLabel(reviewerProvider)} (${reviewerModel})`)
-    console.log(`Editor: ${providerLabel(editorProvider)} (${editorModel})`)
-    console.log('Next step: run `worktree init` inside a repository.')
-    return profile
-  } finally {
-    readline?.close()
   }
+
+  const providers = providerTemplates(editorModel)
+  const plannerModel = providers[plannerProvider]?.defaultModel ?? 'scripted-v1'
+  const reviewerModel = providers[reviewerProvider]?.defaultModel ?? 'scripted-v1'
+  const defaultBudgetUsd = Number(
+    await askText('Default task budget (USD)', '1.50', input.nonInteractive)
+  )
+
+  const profile = createMachineProfile({
+    plannerProvider,
+    plannerModel,
+    reviewerProvider,
+    reviewerModel,
+    editorProvider,
+    editorModel,
+    defaultBudgetUsd:
+      Number.isFinite(defaultBudgetUsd) && defaultBudgetUsd > 0 ? defaultBudgetUsd : 1.5,
+  })
+
+  await writeYaml(machineProfilePath(), profile)
+
+  note(
+    [
+      `Planner: ${providerLabel(plannerProvider)} (${plannerModel})`,
+      `Reviewer: ${providerLabel(reviewerProvider)} (${reviewerModel})`,
+      `Editor: ${providerLabel(editorProvider)} (${editorModel})`,
+      `Budget: $${profile.defaults.defaultBudgetUsd.toFixed(2)}`,
+    ].join('\n'),
+    'Saved machine profile'
+  )
+
+  if (!input.nonInteractive) {
+    outro(`Saved machine profile to ${machineProfilePath()}`)
+  }
+
+  return profile
 }
 
 export async function runInitWizard(repoRoot: string, input: SetupContext) {
   let profile = await loadMachineProfile()
   if (!profile) {
-    console.log('No machine profile found. Starting Worktree setup first.')
     profile = await runSetupWizard(input)
   }
 
-  const verifyCommands = await detectVerifyCommands(repoRoot)
-  const readline = input.nonInteractive
-    ? null
-    : createInterface({
-        input: process.stdin,
-        output: process.stdout,
-      })
-
-  try {
-    console.log('Worktree init')
-    console.log(`- Repo: ${repoRoot}`)
-    console.log(`- Package manager: ${inferPackageManager(repoRoot)}`)
-
-    if (verifyCommands.length > 0) {
-      console.log('- Detected verification commands:')
-      verifyCommands.forEach((command) => {
-        console.log(`  - ${command}`)
-      })
-    } else {
-      console.log('- No verification commands detected from package.json scripts.')
-    }
-
-    const customVerify = await askText(
-      readline,
-      'Custom verification commands (comma-separated, leave blank to use detected commands)',
-      '',
-      input.nonInteractive
-    )
-
-    const finalVerifyCommands = customVerify
-      ? customVerify
-          .split(',')
-          .map((command) => command.trim())
-          .filter(Boolean)
-      : verifyCommands
-
-    const manualApproval = await askConfirm(
-      readline,
-      'Require manual approval before premium reviewer escalations',
-      true,
-      input.nonInteractive
-    )
-
-    const repoConfigPath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'config.yaml')
-    const repoPolicyPath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'policies/default.yaml')
-    const repoVerifyPath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'verify/default.yaml')
-    const repoStateGitignorePath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'state/.gitignore')
-
-    const configExists = projectConfigPathExists(repoRoot, 'config.yaml')
-    if (configExists) {
-      const overwrite = await askConfirm(
-        readline,
-        'Repo config already exists. Overwrite it with the generated setup',
-        false,
-        input.nonInteractive
-      )
-      if (!overwrite) {
-        console.log('Keeping the existing repo config unchanged.')
-        return null
-      }
-    }
-
-    const policy = createPolicyTemplate({
-      profile,
-      verifyCommands: finalVerifyCommands,
-      approvalMode: manualApproval ? 'manual' : 'auto',
-    })
-
-    const config = structuredClone(profile.config)
-    const selectedPort = await selectServerPort(repoRoot, config.server.host, config.server.port)
-    if (selectedPort !== config.server.port) {
-      console.log(
-        `- Selected daemon port: ${selectedPort} (default ${config.server.port} was already in use)`
-      )
-      config.server.port = selectedPort
-    }
-
-    await writeYaml(repoConfigPath, config)
-    await writeYaml(repoPolicyPath, policy)
-    await writeYaml(repoVerifyPath, {
-      id: 'default',
-      description: 'Repository verification commands generated by Worktree init',
-      commands: policy.verify.commands,
-    })
-    await writeText(repoStateGitignorePath, '*\n!.gitignore\n')
-
-    console.log(`\nInitialized Worktree repo config in ${path.join(repoRoot, PRIMARY_PROJECT_DIR)}`)
-    console.log('You can now run `worktree run "your task"` in this repository.')
-    return {
-      configPath: repoConfigPath,
-      policyPath: repoPolicyPath,
-      verifyPath: repoVerifyPath,
-    }
-  } finally {
-    readline?.close()
+  if (!input.nonInteractive) {
+    intro('Worktree init')
   }
+
+  const verifyCommands = await detectVerifyCommands(repoRoot)
+  note(
+    [
+      `Repo: ${repoRoot}`,
+      `Package manager: ${inferPackageManager(repoRoot)}`,
+      verifyCommands.length > 0
+        ? `Verification: ${verifyCommands.join(', ')}`
+        : 'Verification: none detected from package.json scripts',
+    ].join('\n'),
+    'Repository scan'
+  )
+
+  const customVerify = await askText(
+    'Custom verification commands (comma-separated, leave blank to use detected commands)',
+    '',
+    input.nonInteractive
+  )
+
+  const finalVerifyCommands = customVerify
+    ? customVerify
+        .split(',')
+        .map((command) => command.trim())
+        .filter(Boolean)
+    : verifyCommands
+
+  const manualApproval = await askConfirm(
+    'Require manual approval before premium reviewer escalations',
+    true,
+    input.nonInteractive
+  )
+
+  const repoConfigPath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'config.yaml')
+  const repoPolicyPath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'policies/default.yaml')
+  const repoVerifyPath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'verify/default.yaml')
+  const repoStateGitignorePath = path.join(repoRoot, PRIMARY_PROJECT_DIR, 'state/.gitignore')
+
+  const configExists = projectConfigPathExists(repoRoot, 'config.yaml')
+  if (configExists) {
+    const overwrite = await askConfirm(
+      'Repo config already exists. Overwrite it with the generated setup',
+      false,
+      input.nonInteractive
+    )
+    if (!overwrite) {
+      note('Keeping the existing repo config unchanged.', 'No changes made')
+      return null
+    }
+  }
+
+  const policy = createPolicyTemplate({
+    profile,
+    verifyCommands: finalVerifyCommands,
+    approvalMode: manualApproval ? 'manual' : 'auto',
+  })
+
+  const config = structuredClone(profile.config)
+  const selectedPort = await selectServerPort(repoRoot, config.server.host, config.server.port)
+  if (selectedPort !== config.server.port) {
+    config.server.port = selectedPort
+    note(
+      `Selected daemon port ${selectedPort} because ${config.server.host}:${profile.config.server.port} is already in use.`,
+      'Port adjusted'
+    )
+  }
+
+  await writeYaml(repoConfigPath, config)
+  await writeYaml(repoPolicyPath, policy)
+  await writeYaml(repoVerifyPath, {
+    id: 'default',
+    description: 'Repository verification commands generated by Worktree init',
+    commands: policy.verify.commands,
+  })
+  await writeText(repoStateGitignorePath, '*\n!.gitignore\n')
+
+  note(
+    [repoConfigPath, repoPolicyPath, repoVerifyPath, repoStateGitignorePath].join('\n'),
+    'Initialized Worktree files'
+  )
+
+  if (!input.nonInteractive) {
+    outro(`Initialized Worktree repo config in ${path.join(repoRoot, PRIMARY_PROJECT_DIR)}`)
+  }
+
+  return {
+    configPath: repoConfigPath,
+    policyPath: repoPolicyPath,
+    verifyPath: repoVerifyPath,
+  }
+}
+
+export async function runOnboard(repoRoot: string, input: SetupContext) {
+  if (!input.nonInteractive) {
+    intro('Worktree onboard')
+  }
+
+  const profile = await loadMachineProfile()
+  if (!profile) {
+    await runSetupWizard(input)
+  } else {
+    note(machineProfilePath(), 'Using existing machine profile')
+  }
+
+  const initResult = await runInitWizard(repoRoot, input)
+  if (!input.nonInteractive) {
+    outro(
+      initResult
+        ? 'Worktree is ready. Run `worktree` to launch the TUI, or `worktree run "task"` for scripted mode.'
+        : 'Worktree onboarding completed with your existing repo config.'
+    )
+  }
+
+  return initResult
 }
