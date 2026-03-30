@@ -13,10 +13,10 @@
     "baseUrl": ".",
     "types": ["bun-types"],
     "paths": {
-      "@broker/contracts": ["packages/contracts/src/index.ts"],
-      "@broker/shared": ["packages/shared/src/index.ts"],
-      "@broker/prompt-templates": ["packages/prompt-templates/src/index.ts"],
-      "@broker/mcp-utils": ["packages/mcp-utils/src/index.ts"]
+      "@worktree/contracts": ["packages/contracts/src/index.ts"],
+      "@worktree/shared": ["packages/shared/src/index.ts"],
+      "@worktree/prompt-templates": ["packages/prompt-templates/src/index.ts"],
+      "@worktree/mcp-utils": ["packages/mcp-utils/src/index.ts"]
     }
   }
 }

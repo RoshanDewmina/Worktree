@@ -14,20 +14,26 @@ Worktree routes expensive reasoning to premium models, keeps execution local by 
 
 ## Install
 
-Today the easiest source install is:
+The default install path is:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/RoshanDewmina/Worktree/main/install.sh | bash
 ```
 
-That installs the repo into `~/.local/share/worktree`, links `worktree` into `~/.local/bin`, and keeps the legacy `broker` alias for compatibility.
+The installer now prefers the latest GitHub release asset for your platform and installs `worktree` plus the companion `worktreed` binary into `~/.local/bin`. It also keeps the legacy `broker` alias for compatibility.
 
 Prerequisites:
 
-- `git`
-- `bun`
+- `curl`
+- `tar`
 - optional: `ollama`
 - optional: `claude`
+
+If you want a developer checkout instead of release binaries:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/RoshanDewmina/Worktree/main/install.sh | WORKTREE_INSTALL_FROM_SOURCE=1 bash
+```
 
 ## First Run
 
@@ -81,6 +87,7 @@ Validation commands:
 - `bun run test`
 - `bun run typecheck`
 - `bun run build`
+- `bun run build:release`
 
 ## Repository Layout
 
@@ -97,7 +104,8 @@ Validation commands:
 - Security: [SECURITY.md](./SECURITY.md)
 - Support: [SUPPORT.md](./SUPPORT.md)
 - Code of conduct: [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
+- Release guide: [docs/releasing.md](./docs/releasing.md)
 
 ## Status
 
-Worktree is in active development. The core orchestration loop, onboarding flow, local dashboard, resumable task state, and verification-first routing are working. Public install/distribution, deeper MCP coverage, and more complete release automation are still evolving.
+Worktree is in active development. The core orchestration loop, onboarding flow, local dashboard, resumable task state, release-binary install path, and verification-first routing are working. Deeper MCP coverage and broader release distribution are still evolving.

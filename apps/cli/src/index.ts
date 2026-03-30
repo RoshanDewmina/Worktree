@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { existsSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import type { TaskDetailResponse, TaskListResponse } from '@worktree/contracts'
@@ -13,6 +14,7 @@ import { loadMachineProfile, runInitWizard, runSetupWizard } from './onboarding'
 const WORKSPACE_ROOT = path.resolve(import.meta.dir, '../../..')
 const BROKER_ENTRYPOINT = path.join(WORKSPACE_ROOT, 'apps/brokerd/src/index.ts')
 const BUN_EXECUTABLE = process.execPath || Bun.argv[0] || 'bun'
+const DAEMON_EXECUTABLE = process.platform === 'win32' ? 'worktreed.exe' : 'worktreed'
 
 async function repoRootFromGit(cwd: string) {
   const process = Bun.spawn({
@@ -36,16 +38,75 @@ async function loadBrokerUrl(repoRoot: string) {
   return `http://${config.server.host}:${config.server.port}`
 }
 
-async function ensureBrokerRunning(repoRoot: string, baseUrl: string) {
+function normalizeRepoRoot(repoRoot: string) {
+  try {
+    return realpathSync.native(repoRoot)
+  } catch {
+    return path.resolve(repoRoot)
+  }
+}
+
+async function probeBroker(baseUrl: string) {
   try {
     const response = await fetch(`${baseUrl}/health`)
-    if (response.ok) {
-      return
+    if (!response.ok) {
+      return { status: 'occupied' as const }
     }
-  } catch {}
+
+    const payload = (await response.json()) as {
+      ok?: boolean
+      repoRoot?: string
+    }
+
+    if (payload.ok) {
+      return {
+        status: 'healthy' as const,
+        repoRoot: typeof payload.repoRoot === 'string' ? payload.repoRoot : undefined,
+      }
+    }
+
+    return { status: 'occupied' as const }
+  } catch {
+    return { status: 'available' as const }
+  }
+}
+
+function resolveBrokerCommand() {
+  if (process.env.WORKTREE_DAEMON_BIN) {
+    return [process.env.WORKTREE_DAEMON_BIN]
+  }
+
+  const siblingDaemon = path.join(path.dirname(process.execPath), DAEMON_EXECUTABLE)
+  if (existsSync(siblingDaemon)) {
+    return [siblingDaemon]
+  }
+
+  return [BUN_EXECUTABLE, BROKER_ENTRYPOINT]
+}
+
+async function ensureBrokerRunning(repoRoot: string, baseUrl: string) {
+  const expectedRepoRoot = normalizeRepoRoot(repoRoot)
+  const initialProbe = await probeBroker(baseUrl)
+  if (
+    initialProbe.status === 'healthy' &&
+    initialProbe.repoRoot &&
+    normalizeRepoRoot(initialProbe.repoRoot) === expectedRepoRoot
+  ) {
+    return
+  }
+
+  if (initialProbe.status === 'healthy' || initialProbe.status === 'occupied') {
+    const targetRepo =
+      initialProbe.status === 'healthy' && initialProbe.repoRoot
+        ? ` (serving ${initialProbe.repoRoot})`
+        : ''
+    throw new Error(
+      `A different service is already running at ${baseUrl}${targetRepo}. Update this repo's Worktree port or stop the other daemon first.`
+    )
+  }
 
   Bun.spawn({
-    cmd: [BUN_EXECUTABLE, BROKER_ENTRYPOINT],
+    cmd: resolveBrokerCommand(),
     cwd: repoRoot,
     stdout: 'ignore',
     stderr: 'ignore',
@@ -54,12 +115,14 @@ async function ensureBrokerRunning(repoRoot: string, baseUrl: string) {
 
   for (let index = 0; index < 25; index += 1) {
     await Bun.sleep(250)
-    try {
-      const response = await fetch(`${baseUrl}/health`)
-      if (response.ok) {
-        return
-      }
-    } catch {}
+    const probe = await probeBroker(baseUrl)
+    if (
+      probe.status === 'healthy' &&
+      probe.repoRoot &&
+      normalizeRepoRoot(probe.repoRoot) === expectedRepoRoot
+    ) {
+      return
+    }
   }
 
   throw new Error('Worktree daemon did not start in time')

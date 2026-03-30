@@ -43,7 +43,14 @@ export function createRouter(input: {
 
     try {
       if (url.pathname === '/health') {
-        return withCors(json({ ok: true }), input.config, requestOrigin)
+        return withCors(
+          json({
+            ok: true,
+            repoRoot: input.service.getRepoRoot(),
+          }),
+          input.config,
+          requestOrigin
+        )
       }
 
       if (request.method === 'GET' && url.pathname === '/api/tasks') {

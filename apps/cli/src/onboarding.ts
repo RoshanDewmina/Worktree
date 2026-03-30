@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import path from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import type { Policy } from '@worktree/contracts'
@@ -271,6 +272,62 @@ async function detectVerifyCommands(repoRoot: string) {
   }
 
   return detectVerifyCommandsFromScripts(packageJson.scripts ?? {}, inferPackageManager(repoRoot))
+}
+
+function normalizeRepoRoot(repoRoot: string) {
+  try {
+    return realpathSync.native(repoRoot)
+  } catch {
+    return path.resolve(repoRoot)
+  }
+}
+
+async function probeDaemonPort(host: string, port: number) {
+  try {
+    const response = await fetch(`http://${host}:${port}/health`)
+    if (!response.ok) {
+      return { status: 'occupied' as const }
+    }
+
+    const payload = (await response.json()) as {
+      ok?: boolean
+      repoRoot?: string
+    }
+
+    if (payload.ok) {
+      return {
+        status: 'daemon' as const,
+        repoRoot: typeof payload.repoRoot === 'string' ? payload.repoRoot : undefined,
+      }
+    }
+
+    return { status: 'occupied' as const }
+  } catch {
+    return { status: 'available' as const }
+  }
+}
+
+async function selectServerPort(repoRoot: string, host: string, preferredPort: number) {
+  const expectedRepoRoot = normalizeRepoRoot(repoRoot)
+
+  for (let offset = 0; offset < 20; offset += 1) {
+    const port = preferredPort + offset
+    const probe = await probeDaemonPort(host, port)
+
+    if (probe.status === 'available') {
+      return port
+    }
+
+    if (
+      probe.status === 'daemon' &&
+      probe.repoRoot &&
+      normalizeRepoRoot(probe.repoRoot) === expectedRepoRoot
+    ) {
+      return port
+    }
+  }
+
+  return preferredPort
 }
 
 function machineProfileDir() {
@@ -741,7 +798,16 @@ export async function runInitWizard(repoRoot: string, input: SetupContext) {
       approvalMode: manualApproval ? 'manual' : 'auto',
     })
 
-    await writeYaml(repoConfigPath, profile.config)
+    const config = structuredClone(profile.config)
+    const selectedPort = await selectServerPort(repoRoot, config.server.host, config.server.port)
+    if (selectedPort !== config.server.port) {
+      console.log(
+        `- Selected daemon port: ${selectedPort} (default ${config.server.port} was already in use)`
+      )
+      config.server.port = selectedPort
+    }
+
+    await writeYaml(repoConfigPath, config)
     await writeYaml(repoPolicyPath, policy)
     await writeYaml(repoVerifyPath, {
       id: 'default',

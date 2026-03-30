@@ -104,6 +104,10 @@ export class TaskService {
     private readonly realtime: RealtimeHub
   ) {}
 
+  getRepoRoot() {
+    return this.repoRoot
+  }
+
   private emit(taskId: string, type: string, payload: Record<string, unknown>) {
     const event = this.repository.addEvent(taskId, type, payload)
     this.realtime.publish(event)

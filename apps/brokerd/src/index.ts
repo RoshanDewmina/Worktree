@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import {
   createId,
@@ -19,7 +20,10 @@ import { TaskService } from './tasks/service'
 async function bootstrap() {
   const repoRoot = process.cwd()
   const config = await loadBrokerConfig(resolveProjectConfigPath(repoRoot, 'config.yaml'))
+  const stateRoot = resolveRepoPath(repoRoot, config.storage.stateRoot)
   const databasePath = resolveRepoPath(repoRoot, config.storage.databasePath)
+  await mkdir(stateRoot, { recursive: true })
+  await mkdir(path.dirname(databasePath), { recursive: true })
   const db = createDatabase(databasePath)
   await runMigrations(db)
 
